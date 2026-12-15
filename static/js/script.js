@@ -148,19 +148,33 @@ function initLogoutModal() {
 
   if (!modal || !logoutForm) return;
 
+  const openModal = () => {
+    modal.hidden = false;
+    modal.classList.add("open");
+  };
+
+  const closeModal = () => {
+    modal.classList.remove("open");
+    modal.hidden = true;
+  };
+
   triggers.forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.preventDefault();
-      modal.classList.add("open");
+      openModal();
     });
   });
 
   if (cancelBtn) {
-    cancelBtn.addEventListener("click", () => modal.classList.remove("open"));
+    cancelBtn.addEventListener("click", closeModal);
   }
 
   modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.classList.remove("open");
+    if (e.target === modal) closeModal();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
   });
 
   if (confirmBtn) {

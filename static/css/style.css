@@ -1140,6 +1140,10 @@ th {
   padding: 1rem;
 }
 
+.modal-backdrop[hidden] {
+  display: none !important;
+}
+
 .modal-backdrop.open {
   display: flex;
 }
