@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_components.html" import page_banner %}
+{% block title %}Balanced Diet Planner | NutriAware{% endblock %}
+
+{% block content %}
+{{ page_banner(
+  'utensils',
+  'Balanced Diet Planner',
+  'Build Balanced Meals Without Complexity',
+  'Learn the balanced plate framework, explore meal suggestions across the day, and generate a sample student plan tailored to your preferences.'
+) }}
+
+<section class="section" style="padding-top:2.2rem;">
+  <div class="container">
+    <!-- Educational Notice -->
+    <div class="alert alert-warning mb-3">
+      <span>
+        <strong>Awareness Notice:</strong> Meal plans generated here are educational examples illustrating balanced nutrition and dietary variety. They are <strong>not medical prescriptions</strong> or personalized clinical nutrition plans.
+      </span>
+    </div>
+
+    <!-- Balanced Plate & Variety Explanation -->
+    <div class="grid grid-2 mb-3" style="align-items:center;" data-stagger="80">
+      <div class="card" data-reveal="up">
+        <span class="badge mb-1">The Balanced Plate Model</span>
+        <h2>Why Dietary Variety Matters</h2>
+        <p>
+          No single food supplies all 40+ essential vitamins, minerals, amino acids, and fatty acids your body needs.
+          Eating a variety of colors, grains, and protein sources daily prevents hidden nutrient gaps and keeps meals enjoyable.
+        </p>
+        <ul style="padding-left:1.2rem; color:var(--charcoal-700); margin-bottom:0;">
+          <li><strong>1/2 Plate — Vegetables & Fruits:</strong> Vitamins, potassium, antioxidants, and gut-friendly fiber.</li>
+          <li><strong>1/4 Plate — Whole Grains & Millets:</strong> Oats, brown rice, rotis, or quinoa for steady brain fuel.</li>
+          <li><strong>1/4 Plate — Protein-Rich Foods:</strong> Dal, chickpeas, paneer, curd, tofu, eggs, or lean meat.</li>
+          <li><strong>Plus Smart Extras:</strong> A handful of nuts/seeds and 8–10 glasses of water throughout the day.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="text-align:center;" data-reveal="scale">
+        <div data-parallax="0.04">
+          <img src="{{ url_for('static', filename='images/about-wellness.svg') }}" alt="Balanced plate diagram" style="max-height:260px; margin:0 auto 0.9rem;" />
+        </div>
+        <p style="font-size:0.9rem; margin-bottom:0;">
+          <strong>Tip:</strong> Pairing cereals with pulses (like rice + dal or roti + rajma) creates a complete plant protein!
+        </p>
+      </div>
+    </div>
+
+    <!-- Interactive Meal Suggestion Generator -->
+    <div class="card mb-3" style="border-color:var(--sage-400);">
+      <div class="flex-between mb-2">
+        <div>
+          <span class="badge mb-1">Interactive Generator</span>
+          <h2 style="margin-bottom:0.2rem;">Generate a Sample Balanced Day Plan</h2>
+          <p style="margin-bottom:0;">Select your dietary preference, prep style, and study/wellness focus.</p>
+        </div>
+      </div>
+
+      <form id="dietGeneratorForm" action="{{ url_for('diet_planner') }}" method="GET" class="grid grid-4" style="align-items:end; gap:1rem; margin-bottom:1.5rem;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="preference" class="form-label">Food Preference</label>
+          <select id="preference" name="preference" class="form-control">
+            <option value="Vegetarian" {% if generated_plan.preference == 'Vegetarian' %}selected{% endif %}>Vegetarian</option>
+            <option value="Eggetarian" {% if generated_plan.preference == 'Eggetarian' %}selected{% endif %}>Eggetarian</option>
+            <option value="Vegan" {% if generated_plan.preference == 'Vegan' %}selected{% endif %}>Vegan</option>
+            <option value="Non-Vegetarian" {% if generated_plan.preference == 'Non-Vegetarian' %}selected{% endif %}>Non-Vegetarian</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="style" class="form-label">Prep / Campus Style</label>
+          <select id="style" name="style" class="form-control">
+            <option value="Mess / Cafeteria Smart Picks" {% if generated_plan.style == 'Mess / Cafeteria Smart Picks' %}selected{% endif %}>Mess / Cafeteria Smart Picks</option>
+            <option value="Hostel Quick-Prep" {% if generated_plan.style == 'Hostel Quick-Prep' %}selected{% endif %}>Hostel Quick-Prep</option>
+            <option value="Home-Cooked" {% if generated_plan.style == 'Home-Cooked' %}selected{% endif %}>Home-Cooked</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="goal" class="form-label">Wellness Focus</label>
+          <select id="goal" name="goal" class="form-control">
+            <option value="Sustained Study Energy" {% if generated_plan.goal == 'Sustained Study Energy' %}selected{% endif %}>Sustained Study Energy</option>
+            <option value="High Protein Campus Fitness" {% if generated_plan.goal == 'High Protein Campus Fitness' %}selected{% endif %}>High Protein Campus Fitness</option>
+            <option value="Light & Refreshing" {% if generated_plan.goal == 'Light & Refreshing' %}selected{% endif %}>Light & Refreshing</option>
+          </select>
+        </div>
+
+        <button type="submit" id="generatePlanBtn" class="btn btn-primary" style="width:100%;">
+          <i data-lucide="wand-2"></i> Generate Sample Plan
+        </button>
+      </form>
+
+      <div id="generatedPlanContainer" style="background:var(--cream-100); border-radius:var(--radius-md); padding:1.35rem;">
+        <div class="flex-between mb-2">
+          <div>
+            <span class="badge">{{ generated_plan.preference }}</span>
+            <span class="badge badge-warm">{{ generated_plan.goal }}</span>
+          </div>
+          <small style="color:var(--charcoal-500);">{{ generated_plan.style }}</small>
+        </div>
+        <div class="grid grid-2">
+          {% for item in generated_plan.meals %}
+            <div class="card">
+              <span class="badge mb-1">{{ item.slot }}</span>
+              <h4>{{ item.meal }}</h4>
+              <p style="margin-bottom:0; font-size:0.9rem;">{{ item.why }}</p>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="alert alert-info mt-2" style="margin-bottom:0;">
+          <span><strong>Campus Tip:</strong> {{ generated_plan.style_tip }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sample Suggestions by Meal Slot -->
+    <div class="section-header" style="margin-bottom:1.2rem;">
+      <h2>Explore Balanced Meal Ideas by Time of Day</h2>
+      <p class="section-subtitle" style="margin-bottom:0;">Switch between meal slots for everyday inspiration.</p>
+    </div>
+
+    <div class="filter-pills mb-2">
+      {% for slot_name in sample_slots.keys() %}
+        <button type="button" class="pill-btn slot-tab-btn {{ 'active' if loop.first else '' }}" data-slot="{{ slot_name }}">
+          {{ slot_name }}
+        </button>
+      {% endfor %}
+    </div>
+
+    {% for slot_name, options in sample_slots.items() %}
+      <div class="grid grid-3 slot-panel" data-slot="{{ slot_name }}" style="{% if not loop.first %}display:none;{% endif %}">
+        {% for opt in options %}
+          <div class="card card-hover">
+            <span class="badge mb-1">{{ slot_name }} Idea</span>
+            <h3>{{ opt.title }}</h3>
+            <p style="font-size:0.93rem;">{{ opt['items'] }}</p>
+            <div style="padding-top:0.65rem; border-top:1px solid var(--border-light); font-size:0.84rem; font-weight:700; color:var(--forest-700);">
+              {{ opt.nutrients }}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

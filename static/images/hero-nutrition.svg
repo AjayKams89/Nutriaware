@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" fill="none">
+  <defs>
+    <linearGradient id="bgGlow" x1="0" y1="0" x2="560" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D8F3DC"/>
+      <stop offset="100%" stop-color="#F8FAF7"/>
+    </linearGradient>
+    <linearGradient id="bowlGrad" x1="140" y1="210" x2="420" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B4332"/>
+      <stop offset="100%" stop-color="#2D6A4F"/>
+    </linearGradient>
+  </defs>
+  <rect width="560" height="440" rx="32" fill="url(#bgGlow)"/>
+  <circle cx="470" cy="86" r="56" fill="#B7E4C7" opacity="0.55"/>
+  <circle cx="88" cy="348" r="64" fill="#95D5B2" opacity="0.35"/>
+
+  <!-- Soft Table Shadow -->
+  <ellipse cx="280" cy="345" rx="150" ry="22" fill="#1B4332" opacity="0.12"/>
+
+  <!-- Avocado halves & Greens behind bowl -->
+  <ellipse cx="215" cy="186" rx="52" ry="38" transform="rotate(-18 215 186)" fill="#52B788"/>
+  <ellipse cx="215" cy="186" rx="40" ry="28" transform="rotate(-18 215 186)" fill="#D8F3DC"/>
+  <circle cx="220" cy="190" r="14" fill="#8D5B4C"/>
+
+  <!-- Broccoli florets -->
+  <circle cx="325" cy="176" r="26" fill="#2D6A4F"/>
+  <circle cx="348" cy="184" r="22" fill="#40916C"/>
+  <circle cx="308" cy="186" r="20" fill="#40916C"/>
+
+  <!-- Grain & Carrot slices -->
+  <circle cx="272" cy="168" r="24" fill="#F4A261"/>
+  <circle cx="272" cy="168" r="14" fill="#F9C784"/>
+  <circle cx="378" cy="204" r="16" fill="#E76F51"/>
+  <circle cx="176" cy="212" r="14" fill="#74C69D"/>
+
+  <!-- Main Healthy Bowl -->
+  <path d="M135 215H425C425 292 365 340 280 340C195 340 135 292 135 215Z" fill="url(#bowlGrad)"/>
+  <rect x="128" y="206" width="304" height="18" rx="9" fill="#40916C"/>
+  <path d="M245 256C262 246 298 246 315 256" stroke="#B7E4C7" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Hydrating Water Glass -->
+  <g transform="translate(424 195)">
+    <path d="M8 10H68L60 112C59.5 118 54.5 122 48.5 122H27.5C21.5 122 16.5 118 16 112L8 10Z" fill="#FFFFFF" stroke="#52B788" stroke-width="3"/>
+    <path d="M13 42H63L58 110C57.6 114.5 54 117 49 117H27C22 117 18.4 114.5 18 110L13 42Z" fill="#74C69D" opacity="0.45"/>
+    <circle cx="32" cy="78" r="4" fill="#FFFFFF"/>
+    <circle cx="46" cy="62" r="3" fill="#FFFFFF"/>
+    <path d="M52 -6L42 42" stroke="#1B4332" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Floating Wellness Cards -->
+  <g transform="translate(46 58)">
+    <rect width="150" height="58" rx="16" fill="#FFFFFF"/>
+    <circle cx="28" cy="29" r="14" fill="#D8F3DC"/>
+    <path d="M22 29L26 33L34 25" stroke="#1B4332" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="52" y="18" width="76" height="8" rx="4" fill="#1B4332"/>
+    <rect x="52" y="33" width="52" height="6" rx="3" fill="#74C69D"/>
+  </g>
+
+  <g transform="translate(360 44)">
+    <rect width="154" height="58" rx="16" fill="#FFFFFF"/>
+    <circle cx="28" cy="29" r="14" fill="#E9F5DB"/>
+    <path d="M28 21C33 26 33 34 28 37C23 34 23 26 28 21Z" fill="#2D6A4F"/>
+    <rect x="52" y="18" width="80" height="8" rx="4" fill="#1B4332"/>
+    <rect x="52" y="33" width="58" height="6" rx="3" fill="#52B788"/>
+  </g>
+</svg>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}NutriAware – Your Health, Your Nutrition{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}" />
+  <script>
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('js-anim');
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <!-- Sticky Navigation Bar -->
+  <header class="navbar" id="siteNavbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="NutriAware Logo" />
+        <span>
+          NutriAware
+          <span class="brand-tagline">Your Health, Your Nutrition</span>
+        </span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a></li>
+        <li><a href="{{ url_for('nutrition') }}" class="{% if request.endpoint == 'nutrition' %}active{% endif %}">Nutrition</a></li>
+        <li><a href="{{ url_for('food_guide') }}" class="{% if request.endpoint == 'food_guide' %}active{% endif %}">Food Guide</a></li>
+        <li><a href="{{ url_for('diet_planner') }}" class="{% if request.endpoint == 'diet_planner' %}active{% endif %}">Diet Planner</a></li>
+        {% if current_user %}
+          <li><a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a></li>
+          <li><a href="{{ url_for('tracker') }}" class="{% if request.endpoint == 'tracker' %}active{% endif %}">Tracker</a></li>
+          <li><a href="{{ url_for('quiz') }}" class="{% if request.endpoint in ['quiz', 'quiz_results'] %}active{% endif %}">Quiz</a></li>
+          <li><a href="{{ url_for('progress') }}" class="{% if request.endpoint == 'progress' %}active{% endif %}">Progress</a></li>
+        {% endif %}
+        <li><a href="{{ url_for('about') }}" class="{% if request.endpoint == 'about' %}active{% endif %}">About</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        {% if current_user %}
+          <a href="{{ url_for('dashboard') }}" class="user-pill" title="Go to Dashboard">
+            <span class="user-avatar">{{ current_user['full_name'][0]|upper }}</span>
+            <span>{{ current_user['full_name'].split(' ')[0] }}</span>
+          </a>
+          <button type="button" class="btn btn-outline btn-sm logout-trigger">
+            <i data-lucide="log-out"></i> Logout
+          </button>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Get Started</a>
+        {% endif %}
+        <button type="button" class="hamburger-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <nav class="drawer-panel" aria-label="Mobile Navigation">
+      <div class="drawer-header">
+        <span class="brand" style="font-size: 1.15rem;">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="NutriAware" style="width:32px;height:32px;" />
+          NutriAware
+        </span>
+        <button type="button" class="hamburger-btn" style="display:inline-flex;" id="mobileCloseBtn" aria-label="Close menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <a href="{{ url_for('index') }}" class="drawer-link {% if request.endpoint == 'index' %}active{% endif %}"><i data-lucide="home"></i> Home</a>
+      <a href="{{ url_for('nutrition') }}" class="drawer-link {% if request.endpoint == 'nutrition' %}active{% endif %}"><i data-lucide="book-open"></i> Nutrition Education</a>
+      <a href="{{ url_for('food_guide') }}" class="drawer-link {% if request.endpoint == 'food_guide' %}active{% endif %}"><i data-lucide="apple"></i> Healthy Food Guide</a>
+      <a href="{{ url_for('diet_planner') }}" class="drawer-link {% if request.endpoint == 'diet_planner' %}active{% endif %}"><i data-lucide="utensils"></i> Balanced Diet Planner</a>
+      {% if current_user %}
+        <a href="{{ url_for('dashboard') }}" class="drawer-link {% if request.endpoint == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+        <a href="{{ url_for('tracker') }}" class="drawer-link {% if request.endpoint == 'tracker' %}active{% endif %}"><i data-lucide="check-square"></i> Daily Habit Tracker</a>
+        <a href="{{ url_for('quiz') }}" class="drawer-link {% if request.endpoint in ['quiz', 'quiz_results'] %}active{% endif %}"><i data-lucide="help-circle"></i> Nutrition Quiz</a>
+        <a href="{{ url_for('progress') }}" class="drawer-link {% if request.endpoint == 'progress' %}active{% endif %}"><i data-lucide="bar-chart-3"></i> Progress & Reports</a>
+      {% endif %}
+      <a href="{{ url_for('about') }}" class="drawer-link {% if request.endpoint == 'about' %}active{% endif %}"><i data-lucide="info"></i> About Us</a>
+
+      <div style="margin-top:auto; padding-top:1rem; border-top:1px solid var(--border-light); display:grid; gap:0.6rem;">
+        {% if current_user %}
+          <div style="font-size:0.86rem; color:var(--charcoal-500); padding:0 0.4rem;">
+            Signed in as <strong>{{ current_user['full_name'] }}</strong>
+          </div>
+          <button type="button" class="btn btn-danger-soft logout-trigger" style="width:100%;">
+            <i data-lucide="log-out"></i> Logout
+          </button>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline" style="width:100%;">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary" style="width:100%;">Get Started</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+
+  <!-- Flash Notifications -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container flash-stack">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="alert">
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main Content -->
+  <main id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal-backdrop" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+    <div class="modal-card">
+      <div class="empty-icon" style="margin-bottom:0.85rem;">
+        <i data-lucide="log-out"></i>
+      </div>
+      <h3 id="logoutModalTitle">Confirm Logout</h3>
+      <p>Are you sure you want to log out of your NutriAware account?</p>
+      <form id="logoutForm" action="{{ url_for('logout') }}" method="POST" style="display:none;"></form>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="cancelLogoutBtn">Stay Logged In</button>
+        <button type="button" class="btn btn-primary" id="confirmLogoutBtn">Yes, Log Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="{{ url_for('index') }}" class="brand" style="color:var(--white); margin-bottom:0.85rem;">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="NutriAware Logo" />
+            <span>NutriAware</span>
+          </a>
+          <p>
+            Empowering college students to build practical, balanced eating habits, understand essential nutrients,
+            and stay hydrated every day.
+          </p>
+        </div>
+
+        <div>
+          <h4>Learn & Explore</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('nutrition') }}">Nutrition Education</a></li>
+            <li><a href="{{ url_for('food_guide') }}">Healthy Food Guide</a></li>
+            <li><a href="{{ url_for('diet_planner') }}">Balanced Diet Planner</a></li>
+            <li><a href="{{ url_for('about') }}">About NutriAware</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Student Tools</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('dashboard') }}">Personal Dashboard</a></li>
+            <li><a href="{{ url_for('tracker') }}">Daily Habit Tracker</a></li>
+            <li><a href="{{ url_for('quiz') }}">Awareness Quiz</a></li>
+            <li><a href="{{ url_for('progress') }}">Progress & Reports</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Contact & Campus Info</h4>
+          <ul class="footer-links">
+            <li>Email: wellness@nutriaware.edu</li>
+            <li>Campus Desk: Student Health & Nutrition Hub</li>
+            <li>Hours: Mon–Sat, 9:00 AM – 6:00 PM</li>
+            <li>Note: Educational awareness platform only.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; {{ current_year }} NutriAware — Your Health, Your Nutrition.</span>
+        <span>Built for Student Health & Nutrition Awareness</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@0.445.0/dist/umd/lucide.min.js"></script>
+  {% block scripts_extra %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

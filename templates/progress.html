@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Progress & Reports | NutriAware{% endblock %}
+
+{% block content %}
+<section class="section section-sage" style="padding:2.75rem 0;">
+  <div class="container flex-between">
+    <div>
+      <span class="eyebrow"><i data-lucide="bar-chart-3"></i> Progress & Reports</span>
+      <h1 class="section-title" style="margin-bottom:0.25rem;">Your Wellness Analytics</h1>
+      <p class="section-subtitle" style="margin-bottom:0;">
+        Visualize your quiz scores, nutrition learning milestones, daily hydration trends, and meal logs.
+      </p>
+    </div>
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+      <a href="{{ url_for('tracker') }}" class="btn btn-primary btn-sm">Log Meals & Water</a>
+      <a href="{{ url_for('quiz') }}" class="btn btn-outline btn-sm">Take Quiz</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:2.2rem;">
+  <div class="container">
+    <!-- KPI Row -->
+    <div class="grid grid-4 mb-3">
+      <div class="card stat-card">
+        <span class="badge">Average Quiz Score</span>
+        <div class="stat-value">{{ avg_quiz }}%</div>
+        <small style="color:var(--charcoal-500);">{{ quiz_history|length }} attempt{{ '' if quiz_history|length == 1 else 's' }} recorded</small>
+      </div>
+      <div class="card stat-card">
+        <span class="badge">Avg Daily Hydration</span>
+        <div class="stat-value">{{ avg_water }} ml</div>
+        <small style="color:var(--charcoal-500);">Goal: {{ water_goal }} ml / day</small>
+      </div>
+      <div class="card stat-card">
+        <span class="badge">Nutrients Learned</span>
+        <div class="stat-value">{{ learned_slugs|length }} / {{ nutrients|length }}</div>
+        <small style="color:var(--charcoal-500);">Nutrition Education module</small>
+      </div>
+      <div class="card stat-card">
+        <span class="badge">Recent Meals Logged</span>
+        <div class="stat-value">{{ total_meals_logged }}</div>
+        <small style="color:var(--charcoal-500);">Across recent tracking days</small>
+      </div>
+    </div>
+
+    <!-- Chart.js Visualizations -->
+    <div class="grid grid-2 mb-3">
+      <div class="card">
+        <h3 class="mb-1">Quiz Scores Over Attempts</h3>
+        <p style="font-size:0.86rem; color:var(--charcoal-500);">Percentage score across your recorded quiz attempts</p>
+        <div class="chart-box">
+          <canvas id="quizTrendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="mb-1">7-Day Water Intake vs Goal</h3>
+        <p style="font-size:0.86rem; color:var(--charcoal-500);">Daily water consumption in milliliters compared to {{ water_goal }} ml target</p>
+        <div class="chart-box">
+          <canvas id="waterHistoryChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="mb-1">Meals Logged by Meal Slot</h3>
+        <p style="font-size:0.86rem; color:var(--charcoal-500);">Distribution across Breakfast, Lunch, Snacks, and Dinner</p>
+        <div class="chart-box">
+          <canvas id="mealTypeChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="mb-1">7-Day Logged Calories Trend</h3>
+        <p style="font-size:0.86rem; color:var(--charcoal-500);">Daily estimated calories from logged meals</p>
+        <div class="chart-box">
+          <canvas id="caloriesHistoryChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nutrition Learning Progress Checklist -->
+    <div class="card mb-3">
+      <div class="flex-between mb-2">
+        <h2 style="margin-bottom:0;">Nutrition Learning Checklist</h2>
+        <a href="{{ url_for('nutrition') }}" class="btn btn-secondary btn-sm">Open Learning Cards</a>
+      </div>
+      <div class="grid grid-4" style="gap:0.85rem;">
+        {% for item in nutrients %}
+          {% set done = item.slug in learned_slugs %}
+          <div class="nutrient-box" style="background:{{ 'var(--sage-100)' if done else 'var(--cream-100)' }}; display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+            <strong style="font-size:0.9rem;">{{ item.name }}</strong>
+            {% if done %}
+              <span class="badge" style="background:var(--forest-800); color:var(--white);">Done</span>
+            {% else %}
+              <span class="badge" style="background:var(--white); color:var(--charcoal-500);">Pending</span>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Previous Quiz Attempts Table -->
+    <div class="card mb-3">
+      <h2 class="mb-1">Previous Quiz Attempts</h2>
+      {% if quiz_history %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attempt Date</th>
+                <th>Score</th>
+                <th>Percentage</th>
+                <th>Performance</th>
+                <th style="text-align:right;">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for q in quiz_history %}
+                <tr>
+                  <td>{{ q['taken_at'] }}</td>
+                  <td><strong>{{ q['score'] }} / {{ q['total_questions'] }}</strong></td>
+                  <td>{{ q['percentage'] }}%</td>
+                  <td><span class="badge">{{ q['performance_label'] }}</span></td>
+                  <td style="text-align:right;">
+                    <a href="{{ url_for('quiz_results', result_id=q['id']) }}" class="btn btn-outline btn-sm">Review Answers</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i data-lucide="help-circle"></i></div>
+          <h3>No quiz attempts yet</h3>
+          <p>Take the 22-question Nutrition Awareness Quiz to benchmark your knowledge.</p>
+          <a href="{{ url_for('quiz') }}" class="btn btn-primary btn-sm">Start Quiz</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Meal & Water History Tables -->
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 class="mb-1">Recent Water Intake History</h3>
+        {% if water_history %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Glasses</th>
+                  <th>Total (ml)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for w in water_history %}
+                  <tr>
+                    <td>{{ w['intake_date'] }}</td>
+                    <td>{{ w['glasses'] }}</td>
+                    <td><strong>{{ w['amount_ml'] }} ml</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p>No water intake entries recorded yet.</p>
+            <a href="{{ url_for('tracker') }}" class="btn btn-secondary btn-sm">Log Water</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3 class="mb-1">Recent Meal Tracking History</h3>
+        {% if meal_history %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Slot</th>
+                  <th>Food</th>
+                  <th>Calories</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for m in meal_history %}
+                  <tr>
+                    <td>{{ m['meal_date'] }}</td>
+                    <td><span class="badge">{{ m['meal_type'] }}</span></td>
+                    <td>{{ m['food_name'] }}</td>
+                    <td>{{ m['calories'] }} kcal</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p>No meal entries recorded yet.</p>
+            <a href="{{ url_for('tracker') }}" class="btn btn-secondary btn-sm">Log a Meal</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}

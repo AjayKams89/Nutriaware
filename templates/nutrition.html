@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Nutrition Education | NutriAware{% endblock %}
+
+{% block content %}
+<section class="section section-sage" style="padding:3rem 0;">
+  <div class="container">
+    <div class="flex-between">
+      <div style="max-width:680px;">
+        <span class="eyebrow"><i data-lucide="book-open"></i> Nutrition Education Module</span>
+        <h1 class="section-title">The 7 Essential Nutrients Your Body Needs</h1>
+        <p class="section-subtitle" style="margin-bottom:0;">
+          Explore what each nutrient does, why it matters for college life, top food sources, and signs of deficiency.
+        </p>
+      </div>
+
+      {% if current_user %}
+        {% set pct = ((completed_slugs|length / all_nutrients_count) * 100)|round|int %}
+        <div class="card" style="min-width:270px; padding:1.2rem;">
+          <strong style="font-size:0.9rem; color:var(--forest-800);">Your Learning Progress</strong>
+          <div id="learnedCountText" style="font-size:0.85rem; color:var(--charcoal-500); margin:0.25rem 0 0.55rem;">
+            {{ completed_slugs|length }} of {{ all_nutrients_count }} topics completed ({{ pct }}%)
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="learnedProgressBar" style="width:{{ pct }}%;"></div>
+          </div>
+        </div>
+      {% else %}
+        <div class="card" style="min-width:260px; padding:1.2rem;">
+          <strong style="font-size:0.9rem; color:var(--forest-800); display:block; margin-bottom:0.3rem;">Track Your Learning</strong>
+          <p style="font-size:0.84rem; margin-bottom:0.75rem;">Sign in to mark completed nutrient topics and save your progress.</p>
+          <a href="{{ url_for('login') }}" class="btn btn-primary btn-sm">Log In to Save</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:2.2rem;">
+  <div class="container">
+    <!-- Search & Quick Jump Toolbar -->
+    <div class="toolbar">
+      <div class="search-box">
+        <i data-lucide="search" class="search-icon" style="width:18px;height:18px;"></i>
+        <input type="text" id="nutritionLiveSearch" class="form-control" value="{{ search_query }}" placeholder="Search nutrients, functions, or foods (e.g., iron, oats)..." />
+      </div>
+      <div class="filter-pills">
+        {% for item in nutrients %}
+          <a href="#{{ item.slug }}" class="pill-btn">{{ item.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Nutrient Cards -->
+    <div style="display:grid; gap:1.8rem;" data-stagger="60">
+      {% for item in nutrients %}
+        {% set is_done = item.slug in completed_slugs %}
+        <article id="{{ item.slug }}"
+                 class="card card-hover nutrient-card nutrient-item-card"
+                 data-reveal="up"
+                 data-search="{{ (item.name ~ ' ' ~ item.description ~ ' ' ~ item.importance ~ ' ' ~ item.food_sources|join(' '))|lower }}">
+          <div class="nutrient-header">
+            <div class="nutrient-media">
+              <img src="{{ url_for('static', filename=item.image) }}" alt="{{ item.name }} illustration" />
+              <div>
+                <span class="badge mb-1">{{ item.badge }}</span>
+                <h2 style="margin-bottom:0.2rem;">{{ loop.index }}. {{ item.name }}</h2>
+                <p style="margin-bottom:0; font-size:0.94rem; color:var(--charcoal-500);">{{ item.tagline }}</p>
+              </div>
+            </div>
+
+            {% if current_user %}
+              <button type="button"
+                      class="btn btn-sm toggle-nutrient-btn {{ 'btn-secondary' if is_done else 'btn-outline' }}"
+                      data-slug="{{ item.slug }}">
+                <i data-lucide="{{ 'check-circle-2' if is_done else 'bookmark-check' }}"></i>
+                {{ 'Learned' if is_done else 'Mark as Learned' }}
+              </button>
+            {% endif %}
+          </div>
+
+          <div class="grid grid-2" style="gap:1rem;">
+            <div class="nutrient-box">
+              <h4><i data-lucide="info" style="width:16px;"></i> Description</h4>
+              <p style="margin-bottom:0; font-size:0.92rem;">{{ item.description }}</p>
+            </div>
+            <div class="nutrient-box">
+              <h4><i data-lucide="sparkles" style="width:16px;"></i> Why It Is Important</h4>
+              <p style="margin-bottom:0; font-size:0.92rem;">{{ item.importance }}</p>
+            </div>
+          </div>
+
+          <div class="nutrient-grid">
+            <div class="nutrient-box">
+              <h4><i data-lucide="cpu" style="width:16px;"></i> Functions in the Human Body</h4>
+              <ul>
+                {% for fn in item.functions %}
+                  <li>{{ fn }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="nutrient-box">
+              <h4><i data-lucide="shopping-basket" style="width:16px;"></i> Top Food Sources</h4>
+              <ul>
+                {% for src in item.food_sources %}
+                  <li>{{ src }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="nutrient-box" style="background:var(--sage-50);">
+              <h4><i data-lucide="thumbs-up" style="width:16px;"></i> Key Health Benefits</h4>
+              <ul>
+                {% for b in item.benefits %}
+                  <li>{{ b }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="nutrient-box" style="background:var(--amber-100);">
+              <h4 style="color:#8b2e16;"><i data-lucide="alert-circle" style="width:16px;"></i> Effects of Deficiency</h4>
+              <ul>
+                {% for d in item.deficiency_effects %}
+                  <li>{{ d }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div id="nutritionEmptyState" class="card empty-state mt-3" style="display:none;">
+      <div class="empty-icon"><i data-lucide="search-x"></i></div>
+      <h3>No matching nutrients found</h3>
+      <p>Try searching for carbohydrates, proteins, iron, fiber, or water.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

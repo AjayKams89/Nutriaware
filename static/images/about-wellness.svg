@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" fill="none">
+  <rect width="480" height="340" rx="28" fill="#EBF7EE"/>
+  <circle cx="240" cy="170" r="118" fill="#FFFFFF" stroke="#B7E4C7" stroke-width="4"/>
+  <path d="M240 52V170H358" stroke="#D8F3DC" stroke-width="3"/>
+  <path d="M240 170L156 254" stroke="#D8F3DC" stroke-width="3"/>
+  <!-- Balanced Plate quadrants -->
+  <path d="M240 62A108 108 0 0 0 132 170A108 108 0 0 0 240 278V170Z" fill="#74C69D" opacity="0.35"/>
+  <path d="M240 62A108 108 0 0 1 348 170H240V62Z" fill="#F4A261" opacity="0.28"/>
+  <path d="M240 170H348A108 108 0 0 1 240 278V170Z" fill="#52B788" opacity="0.28"/>
+  <!-- Veggies icon left -->
+  <circle cx="182" cy="145" r="20" fill="#2D6A4F"/>
+  <circle cx="196" cy="186" r="16" fill="#E76F51"/>
+  <circle cx="174" cy="204" r="14" fill="#52B788"/>
+  <!-- Grains top-right -->
+  <ellipse cx="282" cy="126" rx="26" ry="14" fill="#E9C46A"/>
+  <ellipse cx="294" cy="144" rx="20" ry="11" fill="#F4A261"/>
+  <!-- Protein bottom-right -->
+  <ellipse cx="286" cy="214" rx="24" ry="17" fill="#1B4332"/>
+  <circle cx="286" cy="214" r="9" fill="#D8F3DC"/>
+  <!-- Leaf Accent -->
+  <path d="M402 74C374 74 356 90 354 114C380 116 402 98 402 74Z" fill="#2D6A4F"/>
+</svg>

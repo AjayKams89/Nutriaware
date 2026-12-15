@@ -1,0 +1,51 @@
+{# Reusable NutriAware UI Macros #}
+
+{% macro section_header(eyebrow_icon, eyebrow_text, title, subtitle='', centered=True) %}
+<div class="section-header {{ 'centered' if centered else '' }}" data-reveal="up">
+  <span class="eyebrow"><i data-lucide="{{ eyebrow_icon }}"></i> {{ eyebrow_text }}</span>
+  <h2 class="section-title">{{ title }}</h2>
+  {% if subtitle %}
+    <p class="section-subtitle">{{ subtitle }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro page_banner(eyebrow_icon, eyebrow_text, title, subtitle='') %}
+<section class="section section-sage page-banner">
+  <div class="container">
+    <div class="banner-inner" data-reveal="up">
+      <span class="eyebrow"><i data-lucide="{{ eyebrow_icon }}"></i> {{ eyebrow_text }}</span>
+      <h1 class="section-title">{{ title }}</h1>
+      {% if subtitle %}
+        <p class="section-subtitle" style="margin-bottom:0;">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro benefit_card(icon, title, description) %}
+<article class="card card-hover feature-card" data-reveal="up">
+  <div class="icon-box" aria-hidden="true"><i data-lucide="{{ icon }}"></i></div>
+  <h3>{{ title }}</h3>
+  <p style="margin-bottom:0;">{{ description }}</p>
+</article>
+{% endmacro %}
+
+{% macro daily_tip_banner(daily_tip, compact=False) %}
+<div class="tip-banner {{ 'tip-banner-compact' if compact else '' }}" data-reveal="scale" aria-live="polite">
+  <div class="tip-banner-body">
+    <div class="tip-icon-box" aria-hidden="true">
+      <i data-lucide="lightbulb"></i>
+    </div>
+    <div>
+      <span class="badge tip-tag-badge mb-1" id="dailyTipTag">{{ daily_tip.tag }}</span>
+      <h3 id="dailyTipTitle" class="tip-title">Daily Health Tip: {{ daily_tip.title }}</h3>
+      <p id="dailyTipText" class="tip-text">{{ daily_tip.tip }}</p>
+    </div>
+  </div>
+  <button type="button" class="btn btn-secondary {{ 'btn-sm' if compact else '' }}" id="nextTipBtn" style="flex-shrink:0;">
+    <i data-lucide="refresh-cw"></i> Next Tip
+  </button>
+</div>
+{% endmacro %}

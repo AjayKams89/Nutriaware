@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_components.html" import section_header, benefit_card, daily_tip_banner %}
+{% block title %}NutriAware – Eat Healthy, Live Better{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero" aria-labelledby="heroHeading">
+  <div class="container hero-grid">
+    <div data-stagger="80">
+      <span class="eyebrow" data-reveal="up"><i data-lucide="leaf" aria-hidden="true"></i> Built for College Wellness</span>
+      <h1 class="hero-title" id="heroHeading" data-reveal="up">Eat Healthy, <span>Live Better</span></h1>
+      <p class="hero-desc" data-reveal="up">
+        Between morning lectures, hostel meals, and late-night exam prep, nutrition is often the first thing college
+        students compromise. <strong>NutriAware</strong> turns evidence-based nutrition into simple daily habits,
+        interactive learning, and smart meal choices.
+      </p>
+      <div class="hero-cta" data-reveal="up">
+        {% if current_user %}
+          <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">
+            <i data-lucide="layout-dashboard"></i> Go to Dashboard
+          </a>
+        {% else %}
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
+            <i data-lucide="sparkles"></i> Get Started
+          </a>
+        {% endif %}
+        <a href="{{ url_for('nutrition') }}" class="btn btn-outline btn-lg">
+          <i data-lucide="book-open"></i> Explore Nutrition
+        </a>
+      </div>
+      <div class="hero-metrics" data-reveal="up">
+        <div class="metric-item">
+          <strong>7 Core Nutrients</strong>
+          <span>Interactive study cards</span>
+        </div>
+        <div class="metric-item">
+          <strong>24 Healthy Foods</strong>
+          <span>Student-friendly guide</span>
+        </div>
+        <div class="metric-item">
+          <strong>22 Quiz Questions</strong>
+          <span>Instant score feedback</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual" data-reveal="scale">
+      <div class="hero-visual-float" data-parallax="0.06">
+        <img src="{{ url_for('static', filename='images/hero-nutrition.svg') }}" alt="Balanced nutrition bowl and hydration glass illustration" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Daily Health Tip Section -->
+<section class="section" style="padding-top:2rem; padding-bottom:2rem;" aria-label="Daily health tip">
+  <div class="container">
+    {{ daily_tip_banner(daily_tip) }}
+  </div>
+</section>
+
+<!-- Featured Nutrition Categories -->
+<section class="section" aria-labelledby="featuredCategoriesHeading">
+  <div class="container">
+    {{ section_header(
+      'compass',
+      'Essential Foundations',
+      'Featured Nutrition Categories',
+      'Understand how macronutrients, micronutrients, fiber, and water work together to power your focus and immunity.'
+    ) }}
+
+    <div class="grid grid-3" data-stagger="70">
+      {% for item in nutrients[:6] %}
+      <a href="{{ url_for('nutrition') }}#{{ item.slug }}" class="card card-hover" data-reveal="up" style="display:flex; flex-direction:column; gap:0.85rem;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <img src="{{ url_for('static', filename=item.image) }}" alt="{{ item.name }}" style="width:78px; height:58px; border-radius:12px;" />
+          <span class="badge">{{ item.badge }}</span>
+        </div>
+        <div>
+          <h3 style="margin-bottom:0.35rem;">{{ item.name }}</h3>
+          <p style="margin-bottom:0; font-size:0.93rem;">{{ item.tagline }}</p>
+        </div>
+        <span class="learn-link">
+          Learn more <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <div class="mt-3" style="text-align:center;" data-reveal="up">
+      <a href="{{ url_for('nutrition') }}" class="btn btn-outline">
+        View All 7 Essential Nutrients (Including Water)
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Benefits of Healthy Eating -->
+<section class="section section-cream" aria-labelledby="benefitsHeading">
+  <div class="container">
+    {{ section_header(
+      'heart-pulse',
+      'Why It Matters',
+      'Benefits of Healthy Eating on Campus',
+      'Small, consistent food upgrades deliver measurable benefits across academics, mood, and everyday stamina.'
+    ) }}
+
+    <div class="grid grid-4" data-stagger="75">
+      {{ benefit_card('brain', 'Sharper Focus', 'Complex carbs, omega-3s, and hydration sustain memory and concentration during long lectures.') }}
+      {{ benefit_card('zap', 'Steady Energy', 'Balanced meals prevent mid-afternoon sugar crashes and reduce reliance on sugary energy drinks.') }}
+      {{ benefit_card('shield-check', 'Stronger Immunity', 'Vitamins A, C, D, zinc, and gut probiotics protect you through stressful exam seasons.') }}
+      {{ benefit_card('moon', 'Better Mood & Sleep', 'Nutrient-rich dinners and magnesium support calmer stress responses and deeper restorative rest.') }}
+    </div>
+  </div>
+</section>
+
+<!-- Explore Tools Preview -->
+<section class="section" aria-labelledby="toolkitHeading">
+  <div class="container">
+    {{ section_header(
+      'layers',
+      'All-In-One Toolkit',
+      'Everything You Need to Build Healthy Habits'
+    ) }}
+
+    <div class="grid grid-3" data-stagger="80">
+      <article class="card card-hover" data-reveal="up">
+        <div class="icon-box" aria-hidden="true"><i data-lucide="apple"></i></div>
+        <h3>Healthy Food Guide</h3>
+        <p>Search 24 everyday fruits, veggies, grains, dairy, proteins, and seeds with nutrient breakdowns.</p>
+        <a href="{{ url_for('food_guide') }}" class="btn btn-secondary btn-sm">Browse Foods</a>
+      </article>
+      <article class="card card-hover" data-reveal="up">
+        <div class="icon-box" aria-hidden="true"><i data-lucide="utensils"></i></div>
+        <h3>Balanced Diet Planner</h3>
+        <p>Generate sample breakfast-to-dinner suggestions tailored to your diet preference and campus routine.</p>
+        <a href="{{ url_for('diet_planner') }}" class="btn btn-secondary btn-sm">Plan Balanced Meals</a>
+      </article>
+      <article class="card card-hover" data-reveal="up">
+        <div class="icon-box" aria-hidden="true"><i data-lucide="bar-chart-3"></i></div>
+        <h3>Habit Tracker & Quiz</h3>
+        <p>Log daily meals and water intake, test your knowledge with 22 questions, and view Chart.js reports.</p>
+        <a href="{{ url_for('register') if not current_user else url_for('tracker') }}" class="btn btn-secondary btn-sm">
+          {{ 'Open Tracker' if current_user else 'Create Free Account' }}
+        </a>
+      </article>
+    </div>
+  </div>
+</section>
+{% endblock %}

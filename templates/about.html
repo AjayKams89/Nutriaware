@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_components.html" import section_header, benefit_card %}
+{% block title %}About Us | NutriAware{% endblock %}
+
+{% block content %}
+<section class="section section-sage">
+  <div class="container">
+    <div class="hero-grid" style="gap:2.5rem;">
+      <div data-stagger="75">
+        <span class="eyebrow" data-reveal="up"><i data-lucide="sprout"></i> About NutriAware</span>
+        <h1 class="section-title" data-reveal="up" style="font-size:clamp(2rem, 4vw, 2.9rem);">Your Health, Your Nutrition.</h1>
+        <p data-reveal="up" style="font-size:1.06rem;">
+          <strong>NutriAware</strong> is a modern health and nutrition awareness web application created specifically
+          for college students. Our goal is to bridge the gap between nutrition science and everyday student life—whether
+          you eat at a campus mess, cook in a hostel, or pack meals from home.
+        </p>
+        <div class="hero-cta" data-reveal="up" style="margin-bottom:0;">
+          <a href="{{ url_for('nutrition') }}" class="btn btn-primary">Explore Nutrients</a>
+          <a href="{{ url_for('food_guide') }}" class="btn btn-outline">Healthy Food Guide</a>
+        </div>
+      </div>
+      <div data-reveal="scale">
+        <div data-parallax="0.05">
+          <img src="{{ url_for('static', filename='images/about-wellness.svg') }}" alt="Balanced plate nutrition illustration" style="border-radius:var(--radius-xl); box-shadow:var(--shadow-md);" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {{ section_header('target', 'Mission & Objectives', 'Project Objectives', 'Designed to educate, engage, and build lifelong healthy habits among young adults.') }}
+
+    <div class="grid grid-3" data-stagger="80">
+      {{ benefit_card('book-open', 'Simplify Nutrition Science', 'Break down carbohydrates, proteins, fats, vitamins, minerals, fiber, and water into clear, practical student guides.') }}
+      {{ benefit_card('utensils', 'Encourage Balanced Plates', 'Demonstrate dietary variety and affordable healthy food combinations instead of restrictive fad diets.') }}
+      {{ benefit_card('activity', 'Build Daily Consistency', 'Provide effortless meal logging, water intake tracking, interactive quizzes, and visual progress charts.') }}
+    </div>
+  </div>
+</section>
+
+<section class="section section-cream">
+  <div class="container">
+    <div class="grid grid-2" style="align-items:center;">
+      <div class="card">
+        <h2>Why Nutrition Awareness Matters in College</h2>
+        <p>
+          Transitioning to college often brings irregular class schedules, late-night study sessions, skipped breakfasts,
+          low water intake, and heavy reliance on ultra-processed convenience snacks.
+        </p>
+        <ul style="padding-left:1.2rem; color:var(--charcoal-700); margin-bottom:0;">
+          <li><strong>Cognitive Performance:</strong> Proper hydration and steady glucose directly support lecture focus and exam recall.</li>
+          <li><strong>Preventing Hidden Deficiencies:</strong> Iron, Vitamin D, B12, and dietary fiber gaps are widespread in student diets.</li>
+          <li><strong>Lifelong Habits:</strong> Food routines formed between ages 18–23 shape long-term metabolic and cardiovascular health.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Benefits for College Students</h2>
+        <div style="display:grid; gap:0.85rem;">
+          <div class="nutrient-box">
+            <h4 style="margin-bottom:0.25rem;"><i data-lucide="check-circle-2"></i> Budget-Friendly Smart Swaps</h4>
+            <p style="margin-bottom:0; font-size:0.9rem;">Learn how everyday affordable staples like dal, oats, seasonal fruits, curd, and sprouts maximize nutrition.</p>
+          </div>
+          <div class="nutrient-box">
+            <h4 style="margin-bottom:0.25rem;"><i data-lucide="check-circle-2"></i> Self-Paced Knowledge Testing</h4>
+            <p style="margin-bottom:0; font-size:0.9rem;">Challenge yourself with our 22-question quiz and read explanations for every single answer.</p>
+          </div>
+          <div class="nutrient-box">
+            <h4 style="margin-bottom:0.25rem;"><i data-lucide="check-circle-2"></i> Visual Habit Accountability</h4>
+            <p style="margin-bottom:0; font-size:0.9rem;">Watch your hydration and meal consistency improve over time with Chart.js analytics.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-3">
+      <span><strong>Educational Disclaimer:</strong> NutriAware provides general nutrition awareness and educational habit tracking for students. Meal suggestions and quiz content are not intended as medical diagnoses, clinical nutrition therapy, or medical prescriptions.</span>
+    </div>
+  </div>
+</section>
+{% endblock %}

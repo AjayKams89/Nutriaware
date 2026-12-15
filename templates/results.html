@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Quiz Results | NutriAware{% endblock %}
+
+{% block content %}
+<section class="section section-sage" style="padding:3rem 0;">
+  <div class="container">
+    <div class="card" style="text-align:center; max-width:780px; margin:0 auto; padding:2.5rem 2rem;">
+      <span class="eyebrow"><i data-lucide="award"></i> Quiz Complete</span>
+      <h1 class="section-title" style="margin-bottom:0.5rem;">{{ result['performance_label'] }}</h1>
+
+      <div class="stat-value" style="font-size:3rem; margin:0.6rem 0;">
+        {{ result['score'] }} / {{ result['total_questions'] }}
+        <span style="font-size:1.45rem; color:var(--forest-600);">({{ result['percentage'] }}%)</span>
+      </div>
+
+      <p style="max-width:560px; margin:0 auto 1.4rem;">{{ advice }}</p>
+
+      <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
+        <a href="{{ url_for('quiz') }}" class="btn btn-primary"><i data-lucide="rotate-ccw"></i> Retake Quiz</a>
+        <a href="{{ url_for('progress') }}" class="btn btn-secondary"><i data-lucide="bar-chart-3"></i> Progress & Reports</a>
+        <a href="{{ url_for('nutrition') }}" class="btn btn-outline"><i data-lucide="book-open"></i> Review Nutrients</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:2.2rem;">
+  <div class="container">
+    <!-- Category Breakdown -->
+    {% if category_stats %}
+      <div class="card mb-3">
+        <h2 class="mb-2">Performance by Category</h2>
+        <div class="grid grid-3" style="gap:1rem;">
+          {% for cat, stats in category_stats.items() %}
+            {% set cat_pct = ((stats.correct / stats.total) * 100)|round|int %}
+            <div class="nutrient-box">
+              <div class="flex-between mb-1">
+                <strong>{{ cat }}</strong>
+                <span class="badge">{{ stats.correct }}/{{ stats.total }}</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:{{ cat_pct }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Answer-by-Answer Feedback -->
+    <div class="section-header" style="margin-bottom:1.25rem;">
+      <h2>Answer Review & Explanations</h2>
+      <p class="section-subtitle" style="margin-bottom:0;">Review every question with the correct answer and nutrition explanation.</p>
+    </div>
+
+    <div style="display:grid; gap:1rem;">
+      {% for item in review_items %}
+        <div class="card" style="border-left:5px solid {{ '#2d6a4f' if item.is_correct else '#e76f51' }};">
+          <div class="flex-between mb-1">
+            <span class="badge">{{ item.category }}</span>
+            {% if item.is_correct %}
+              <span class="badge" style="background:var(--sage-100); color:var(--forest-900);">
+                <i data-lucide="check-circle-2" style="width:14px;"></i> Correct
+              </span>
+            {% else %}
+              <span class="badge badge-amber">
+                <i data-lucide="x-circle" style="width:14px;"></i> Incorrect
+              </span>
+            {% endif %}
+          </div>
+
+          <h3 style="font-size:1.08rem; margin-bottom:0.65rem;">{{ loop.index }}. {{ item.question_text }}</h3>
+
+          <div class="grid grid-2" style="gap:0.75rem; margin-bottom:0.75rem;">
+            <div class="nutrient-box" style="background:{{ 'var(--sage-50)' if item.is_correct else 'var(--amber-100)' }};">
+              <small style="font-weight:700; display:block; color:var(--charcoal-500);">Your Answer</small>
+              <span>{{ item.selected ~ '. ' if item.selected else '' }}{{ item.selected_text }}</span>
+            </div>
+            <div class="nutrient-box" style="background:var(--sage-50);">
+              <small style="font-weight:700; display:block; color:var(--forest-700);">Correct Answer</small>
+              <strong>{{ item.correct }}. {{ item.correct_text }}</strong>
+            </div>
+          </div>
+
+          <p style="margin-bottom:0; font-size:0.9rem; color:var(--charcoal-700);">
+            <strong>Explanation:</strong> {{ item.explanation }}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

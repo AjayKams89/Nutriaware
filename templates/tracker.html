@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Daily Habit Tracker | NutriAware{% endblock %}
+
+{% block content %}
+<section class="section section-sage" style="padding:2.75rem 0;">
+  <div class="container flex-between">
+    <div>
+      <span class="eyebrow"><i data-lucide="check-square"></i> Daily Habit Tracker</span>
+      <h1 class="section-title" style="margin-bottom:0.25rem;">Track Your Meals & Hydration</h1>
+      <p class="section-subtitle" style="margin-bottom:0;">
+        Record Breakfast, Lunch, Snacks, Dinner, and water intake. All entries are saved securely to your personal account.
+      </p>
+    </div>
+
+    <form action="{{ url_for('tracker') }}" method="GET" style="display:flex; align-items:center; gap:0.6rem; background:var(--white); padding:0.6rem 0.9rem; border-radius:var(--radius-md); border:1px solid var(--border-light);">
+      <label for="datePicker" style="font-size:0.86rem; font-weight:700; color:var(--forest-800);">Viewing Date:</label>
+      <input type="date" id="datePicker" name="date" value="{{ selected_date }}" class="form-control" style="width:auto; padding:0.42rem 0.7rem;" />
+      <button type="submit" class="btn btn-primary btn-sm">Go</button>
+    </form>
+  </div>
+</section>
+
+<section class="section" style="padding-top:2.2rem;">
+  <div class="container">
+    <div class="grid grid-2" style="align-items:start;">
+      <!-- Add Meal Form -->
+      <div class="card">
+        <h2 class="mb-1">Add Meal Entry</h2>
+        <p style="font-size:0.9rem;">Logging for <strong>{{ selected_date }}</strong>. Use quick-fill chips or enter your own meal.</p>
+
+        <div class="quick-chips mb-2">
+          <button type="button" class="quick-chip meal-quick-chip" data-type="Breakfast" data-food="Oats with Banana & Almonds" data-portion="1 bowl" data-calories="320">+ Oats & Banana</button>
+          <button type="button" class="quick-chip meal-quick-chip" data-type="Lunch" data-food="Rotis, Dal Tadka & Salad" data-portion="2 rotis + 1 bowl" data-calories="490">+ Dal & Roti</button>
+          <button type="button" class="quick-chip meal-quick-chip" data-type="Snacks" data-food="Apple & Roasted Chickpeas" data-portion="1 apple + 1 cup" data-calories="210">+ Apple & Chana</button>
+          <button type="button" class="quick-chip meal-quick-chip" data-type="Dinner" data-food="Moong Dal Khichdi & Curd" data-portion="1 bowl" data-calories="390">+ Khichdi & Curd</button>
+        </div>
+
+        <form action="{{ url_for('add_meal') }}" method="POST">
+          <input type="hidden" name="meal_date" value="{{ selected_date }}" />
+
+          <div class="grid grid-2" style="gap:0.9rem;">
+            <div class="form-group">
+              <label for="mealTypeInput" class="form-label">Meal Type *</label>
+              <select id="mealTypeInput" name="meal_type" class="form-control" required>
+                {% for mt in meal_types %}
+                  <option value="{{ mt }}">{{ mt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="caloriesInput" class="form-label">Est. Calories (kcal)</label>
+              <input type="number" id="caloriesInput" name="calories" class="form-control" min="0" max="5000" value="300" />
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="gap:0.9rem;">
+            <div class="form-group">
+              <label for="foodNameInput" class="form-label">Food / Dish Name *</label>
+              <input type="text" id="foodNameInput" name="food_name" class="form-control" placeholder="e.g., Vegetable Poha & Sprouts" required />
+            </div>
+
+            <div class="form-group">
+              <label for="portionInput" class="form-label">Portion Size *</label>
+              <input type="text" id="portionInput" name="portion" class="form-control" placeholder="e.g., 1 medium bowl" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="notesInput" class="form-label">Notes (Optional)</label>
+            <input type="text" id="notesInput" name="notes" class="form-control" placeholder="e.g., Added lemon for Vitamin C" />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="plus"></i> Save Meal Entry
+          </button>
+        </form>
+      </div>
+
+      <!-- Daily Water Intake Card -->
+      <div class="card">
+        <div class="flex-between mb-1">
+          <h2 style="margin-bottom:0;">Daily Water Intake</h2>
+          <span class="badge"><i data-lucide="droplets" style="width:14px;"></i> Goal: {{ water_goal }} ml</span>
+        </div>
+        <p style="font-size:0.9rem;">Track your hydration for <strong>{{ selected_date }}</strong> (1 standard glass = 250 ml).</p>
+
+        <div style="background:var(--sage-50); border-radius:var(--radius-md); padding:1.35rem; text-align:center; margin-bottom:1.2rem;">
+          <div class="stat-value water-ml-display">{{ water_ml }} / {{ water_goal }} ml</div>
+          <div class="water-glasses-display" style="font-weight:600; color:var(--forest-700); margin:0.25rem 0 0.85rem;">
+            {{ water_glasses }} glass{{ '' if water_glasses == 1 else 'es' }} (250 ml each)
+          </div>
+          <div class="progress-track mb-1" style="height:14px;">
+            <div class="progress-fill water-pct-bar" style="width:{{ water_pct }}%;"></div>
+          </div>
+          <small class="water-pct-text" style="color:var(--charcoal-500); font-weight:600;">{{ water_pct }}% of daily goal</small>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:0.6rem; justify-content:center; margin-bottom:1.2rem;">
+          <button type="button" class="btn btn-outline btn-sm water-ajax-btn" data-delta="-250" data-date="{{ selected_date }}">
+            -1 Glass (250 ml)
+          </button>
+          <button type="button" class="btn btn-primary btn-sm water-ajax-btn" data-delta="250" data-date="{{ selected_date }}">
+            +1 Glass (250 ml)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm water-ajax-btn" data-delta="500" data-date="{{ selected_date }}">
+            +1 Bottle (500 ml)
+          </button>
+        </div>
+
+        <form action="{{ url_for('update_water') }}" method="POST" style="display:flex; gap:0.6rem; align-items:end; border-top:1px solid var(--border-light); padding-top:1rem;">
+          <input type="hidden" name="intake_date" value="{{ selected_date }}" />
+          <div class="form-group" style="flex:1; margin-bottom:0;">
+            <label for="set_ml" class="form-label" style="font-size:0.8rem;">Or Set Exact Total (ml)</label>
+            <input type="number" id="set_ml" name="set_ml" class="form-control" min="0" max="8000" step="50" value="{{ water_ml }}" />
+          </div>
+          <button type="submit" class="btn btn-outline btn-sm" style="height:42px;">Update</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Meals Logged for Selected Date -->
+    <div class="card mt-3">
+      <div class="flex-between mb-2">
+        <div>
+          <h2 style="margin-bottom:0.15rem;">Meals Logged on {{ selected_date }}</h2>
+          <p style="margin-bottom:0; font-size:0.9rem;">
+            {{ day_meals|length }} meal{{ '' if day_meals|length == 1 else 's' }} &bull; Total estimated energy: <strong>{{ day_calories }} kcal</strong>
+          </p>
+        </div>
+        <a href="{{ url_for('progress') }}" class="btn btn-secondary btn-sm"><i data-lucide="bar-chart-3"></i> View Analytics</a>
+      </div>
+
+      {% if day_meals %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Meal Slot</th>
+                <th>Food / Dish</th>
+                <th>Portion</th>
+                <th>Calories</th>
+                <th>Notes</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for meal in day_meals %}
+                <tr>
+                  <td><span class="badge">{{ meal['meal_type'] }}</span></td>
+                  <td><strong>{{ meal['food_name'] }}</strong></td>
+                  <td>{{ meal['portion'] }}</td>
+                  <td>{{ meal['calories'] }} kcal</td>
+                  <td style="color:var(--charcoal-500);">{{ meal['notes'] or '—' }}</td>
+                  <td style="text-align:right;">
+                    <form action="{{ url_for('delete_meal', meal_id=meal['id']) }}" method="POST" style="display:inline;" onsubmit="return confirm('Remove this meal entry?');">
+                      <input type="hidden" name="meal_date" value="{{ selected_date }}" />
+                      <button type="submit" class="btn btn-danger-soft btn-sm">
+                        <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Remove
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i data-lucide="utensils-crossed"></i></div>
+          <h3>No meals logged for {{ selected_date }}</h3>
+          <p>Use the Add Meal form above to record your Breakfast, Lunch, Snacks, or Dinner.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Previous Tracking Records -->
+    <div class="card mt-3">
+      <h2 class="mb-1">Previous Tracking History</h2>
+      <p style="font-size:0.9rem;">Your recent daily meal and hydration records stored in SQLite.</p>
+
+      {% if history_rows %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Meals Logged</th>
+                <th>Total Calories</th>
+                <th>Water Intake</th>
+                <th style="text-align:right;">Inspect</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in history_rows %}
+                <tr>
+                  <td><strong>{{ row['track_date'] }}</strong></td>
+                  <td>{{ row['meal_count'] }} meal{{ '' if row['meal_count'] == 1 else 's' }}</td>
+                  <td>{{ row['total_cal'] }} kcal</td>
+                  <td>{{ row['water_ml'] }} ml ({{ row['water_glasses'] }} glasses)</td>
+                  <td style="text-align:right;">
+                    <a href="{{ url_for('tracker', date=row['track_date']) }}" class="btn btn-outline btn-sm">Open Date</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i data-lucide="calendar"></i></div>
+          <h3>No tracking history yet</h3>
+          <p>Your daily summaries will appear here once you log meals or water intake.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
