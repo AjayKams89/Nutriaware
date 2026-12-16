@@ -11,12 +11,14 @@ and Daily Tips modules.
 from datetime import date, datetime, timedelta
 import json
 import os
+import shutil
 import sqlite3
 from werkzeug.security import generate_password_hash
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 DB_PATH = os.path.join(INSTANCE_DIR, "nutriware.db")
+CATALOG_DB_PATH = os.path.join(BASE_DIR, "data", "nutrition_catalog.db")
 
 
 def is_vercel_env():
@@ -54,9 +56,179 @@ def get_db_connection(db_path=None):
     return _open_sqlite(target_path)
 
 
+def _ensure_catalog_migration(conn):
+    """Additive migration for comprehensive nutrition catalog and tracking tables."""
+    # If an earlier catalog schema lacks role_summary/upper_limit and has 0 user selections,
+    # upgrade only the read-only catalog tables while preserving all user/tracker/quiz data.
+    nut_cols = {r[1] for r in conn.execute("PRAGMA table_info(nutrients)").fetchall()}
+    if nut_cols and "role_summary" not in nut_cols:
+        for old_tbl in (
+            "food_nutrients",
+            "serving_sizes",
+            "nutritional_reference_targets",
+            "foods",
+            "food_categories",
+            "nutrients",
+            "nutrient_categories",
+            "data_sources",
+        ):
+            conn.execute(f"DROP TABLE IF EXISTS {old_tbl}")
+
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS data_sources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            short_code TEXT UNIQUE NOT NULL,
+            url TEXT NOT NULL,
+            license_note TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS nutrient_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            slug TEXT UNIQUE NOT NULL,
+            display_order INTEGER NOT NULL,
+            description TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS nutrients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            slug TEXT UNIQUE NOT NULL,
+            unit TEXT NOT NULL,
+            rda_default REAL,
+            upper_limit REAL,
+            role_summary TEXT NOT NULL,
+            display_order INTEGER NOT NULL,
+            FOREIGN KEY (category_id) REFERENCES nutrient_categories(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS food_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            slug TEXT UNIQUE NOT NULL,
+            display_order INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS foods (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            external_code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            normalized_name TEXT NOT NULL,
+            category_id INTEGER NOT NULL,
+            source_id INTEGER NOT NULL,
+            diet_type TEXT NOT NULL,
+            preparation_state TEXT NOT NULL,
+            is_indian INTEGER NOT NULL DEFAULT 0,
+            default_serving_g REAL NOT NULL DEFAULT 100.0,
+            UNIQUE (source_id, external_code),
+            FOREIGN KEY (category_id) REFERENCES food_categories(id),
+            FOREIGN KEY (source_id) REFERENCES data_sources(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_foods_name ON foods(normalized_name);
+        CREATE INDEX IF NOT EXISTS idx_foods_category ON foods(category_id);
+        CREATE INDEX IF NOT EXISTS idx_foods_diet ON foods(diet_type);
+        CREATE INDEX IF NOT EXISTS idx_foods_indian ON foods(is_indian);
+        CREATE INDEX IF NOT EXISTS idx_foods_prep ON foods(preparation_state);
+
+        CREATE TABLE IF NOT EXISTS food_nutrients (
+            food_id INTEGER NOT NULL,
+            nutrient_id INTEGER NOT NULL,
+            amount_per_100g REAL,
+            unit TEXT NOT NULL,
+            source_id INTEGER NOT NULL,
+            PRIMARY KEY (food_id, nutrient_id),
+            FOREIGN KEY (food_id) REFERENCES foods(id) ON DELETE CASCADE,
+            FOREIGN KEY (nutrient_id) REFERENCES nutrients(id) ON DELETE CASCADE,
+            FOREIGN KEY (source_id) REFERENCES data_sources(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_fn_nutrient_amount ON food_nutrients(nutrient_id, amount_per_100g DESC);
+
+        CREATE TABLE IF NOT EXISTS serving_sizes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            food_id INTEGER NOT NULL,
+            unit_type TEXT NOT NULL,
+            label TEXT NOT NULL,
+            grams_equivalent REAL NOT NULL,
+            FOREIGN KEY (food_id) REFERENCES foods(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_serving_food ON serving_sizes(food_id);
+
+        CREATE TABLE IF NOT EXISTS nutritional_reference_targets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nutrient_id INTEGER NOT NULL,
+            age_group TEXT NOT NULL,
+            sex TEXT NOT NULL,
+            activity_level TEXT NOT NULL,
+            target_amount REAL NOT NULL,
+            unit TEXT NOT NULL,
+            upper_limit REAL,
+            standard_name TEXT NOT NULL,
+            FOREIGN KEY (nutrient_id) REFERENCES nutrients(id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS user_food_selections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            food_id INTEGER NOT NULL,
+            quantity REAL NOT NULL DEFAULT 100.0,
+            unit_type TEXT NOT NULL DEFAULT 'g',
+            grams_total REAL NOT NULL DEFAULT 100.0,
+            selected_date TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+            FOREIGN KEY (food_id) REFERENCES foods (id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_ufs_user_date ON user_food_selections(user_id, selected_date);
+
+        CREATE TABLE IF NOT EXISTS daily_nutrition_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            record_date TEXT NOT NULL,
+            total_kcal REAL NOT NULL DEFAULT 0,
+            total_protein_g REAL NOT NULL DEFAULT 0,
+            total_carbs_g REAL NOT NULL DEFAULT 0,
+            total_fat_g REAL NOT NULL DEFAULT 0,
+            total_fibre_g REAL NOT NULL DEFAULT 0,
+            summary_json TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (user_id, record_date),
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        );
+        """
+    )
+    if conn.execute("SELECT COUNT(*) FROM foods").fetchone()[0] == 0 and os.path.exists(CATALOG_DB_PATH):
+        conn.execute("ATTACH DATABASE ? AS cat", (CATALOG_DB_PATH,))
+        for tbl in (
+            "data_sources",
+            "nutrient_categories",
+            "nutrients",
+            "food_categories",
+            "foods",
+            "food_nutrients",
+            "serving_sizes",
+            "nutritional_reference_targets",
+        ):
+            conn.execute(f"INSERT OR IGNORE INTO main.{tbl} SELECT * FROM cat.{tbl}")
+        conn.commit()
+        conn.execute("DETACH DATABASE cat")
+
+
 def init_db(db_path=None):
     """Create all required tables and seed initial quiz questions and demo data."""
     target_path = resolve_db_path(db_path)
+    if not os.path.exists(target_path) and os.path.exists(CATALOG_DB_PATH):
+        parent = os.path.dirname(target_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        shutil.copy2(CATALOG_DB_PATH, target_path)
+
     conn = _open_sqlite(target_path)
     try:
         conn.executescript(
@@ -130,6 +302,16 @@ def init_db(db_path=None):
             );
             """
         )
+
+        # Additive migration for nutrition catalog, selections, and user profile fields
+        _ensure_catalog_migration(conn)
+        user_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "age" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN age INTEGER NOT NULL DEFAULT 21")
+        if "sex" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN sex TEXT NOT NULL DEFAULT 'male'")
+        if "activity_level" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN activity_level TEXT NOT NULL DEFAULT 'moderate'")
 
         # Seed quiz questions if none exist
         existing_questions = conn.execute("SELECT COUNT(*) FROM quiz_questions").fetchone()[0]

@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   initMobileDrawer();
+  initSidebarAndHeader();
   initNavbarScroll();
   initScrollAnimations();
   initLogoutModal();
@@ -20,7 +21,115 @@ document.addEventListener("DOMContentLoaded", () => {
   initTrackerQuickChips();
   initQuizRunner();
   initProgressCharts();
+  initDashboardCharts();
 });
+
+/* --------------------------------------------------------------------------
+   0. SaaS Sidebar Toggle, Profile Dropdown & Ctrl+K Search Shortcut
+   -------------------------------------------------------------------------- */
+function initSidebarAndHeader() {
+  const sidebarBtn = document.getElementById("sidebarToggleBtn");
+  const backdrop = document.getElementById("sidebarBackdrop");
+
+  if (sidebarBtn) {
+    if (window.innerWidth <= 1024) {
+      sidebarBtn.setAttribute("aria-expanded", "false");
+    } else if (localStorage.getItem("nutriaware_sidebar") === "collapsed") {
+      document.body.classList.add("sidebar-collapsed");
+      sidebarBtn.setAttribute("aria-expanded", "false");
+    }
+
+    sidebarBtn.addEventListener("click", () => {
+      if (window.innerWidth <= 1024) {
+        const open = document.body.classList.toggle("sidebar-mobile-open");
+        sidebarBtn.setAttribute("aria-expanded", String(open));
+      } else {
+        const collapsed = document.body.classList.toggle("sidebar-collapsed");
+        sidebarBtn.setAttribute("aria-expanded", String(!collapsed));
+        localStorage.setItem("nutriaware_sidebar", collapsed ? "collapsed" : "expanded");
+      }
+    });
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener("click", () => {
+      document.body.classList.remove("sidebar-mobile-open");
+      if (sidebarBtn) sidebarBtn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  const moreBtn = document.getElementById("moreNavBtn");
+  const moreDrop = document.getElementById("moreNavDropdown");
+  const profileBtn = document.getElementById("profileMenuBtn");
+  const profileDrop = document.getElementById("profileDropdown");
+
+  const closeAllMenus = () => {
+    if (moreDrop && moreBtn) {
+      moreDrop.hidden = true;
+      moreBtn.setAttribute("aria-expanded", "false");
+    }
+    if (profileDrop && profileBtn) {
+      profileDrop.hidden = true;
+      profileBtn.setAttribute("aria-expanded", "false");
+    }
+  };
+
+  if (moreBtn && moreDrop) {
+    moreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = moreDrop.hidden;
+      closeAllMenus();
+      moreDrop.hidden = !willOpen;
+      moreBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+
+  if (profileBtn && profileDrop) {
+    profileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = profileDrop.hidden;
+      closeAllMenus();
+      profileDrop.hidden = !willOpen;
+      profileBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".profile-menu-wrap") && !e.target.closest(".more-nav-wrap")) {
+      closeAllMenus();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeAllMenus();
+      document.body.classList.remove("sidebar-mobile-open");
+    }
+  });
+
+  // Format date badge cleanly as "16 Dec 2026"
+  const datePill = document.getElementById("headerDateText");
+  if (datePill && datePill.dataset.iso) {
+    const parts = datePill.dataset.iso.split("-");
+    if (parts.length === 3) {
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const span = datePill.querySelector("span");
+      if (span && !Number.isNaN(dt.getTime())) {
+        span.textContent = dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+      }
+    }
+  }
+
+  const searchInput = document.getElementById("headerSearchInput");
+  if (searchInput) {
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+  }
+}
 
 /* --------------------------------------------------------------------------
    1. Mobile Drawer Navigation
@@ -504,6 +613,12 @@ function initWaterWidgets() {
           document.querySelectorAll(".water-pct-text").forEach((el) => {
             el.textContent = `${data.water_pct}% of daily goal`;
           });
+          document.querySelectorAll(".water-ring-fill").forEach((el) => {
+            el.setAttribute("stroke-dasharray", `${data.water_pct}, 100`);
+          });
+          document.querySelectorAll(".water-ring-pct").forEach((el) => {
+            el.textContent = `${data.water_pct}%`;
+          });
         }
       } catch (err) {
         console.error("Failed to update water:", err);
@@ -800,6 +915,107 @@ async function initProgressCharts() {
     }
   } catch (err) {
     console.error("Failed to render progress charts:", err);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   12. Dashboard SaaS Analytics Charts (Connected to /api/progress-data)
+   -------------------------------------------------------------------------- */
+async function initDashboardCharts() {
+  const waterEl = document.getElementById("dashWaterChart");
+  if (!waterEl || typeof window.Chart === "undefined") return;
+
+  try {
+    const res = await fetch("/api/progress-data");
+    const data = await res.json();
+
+    new window.Chart(waterEl, {
+      type: "bar",
+      data: {
+        labels: data.water.labels,
+        datasets: [
+          {
+            label: "Water (ml)",
+            data: data.water.amounts,
+            backgroundColor: "#059669",
+            borderRadius: 6,
+          },
+          {
+            label: `Goal (${data.water.goal} ml)`,
+            data: data.water.labels.map(() => data.water.goal),
+            type: "line",
+            borderColor: "#F59E0B",
+            borderDash: [5, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            suggestedMax: Math.round((data.water.goal || 2500) * 1.15),
+          },
+        },
+      },
+    });
+
+    const calEl = document.getElementById("dashCalorieChart");
+    if (calEl) {
+      new window.Chart(calEl, {
+        type: "line",
+        data: {
+          labels: data.meals.labels,
+          datasets: [
+            {
+              label: "Calories (kcal)",
+              data: data.meals.calories,
+              borderColor: "#059669",
+              backgroundColor: "rgba(5, 150, 105, 0.12)",
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+    }
+
+    const slotEl = document.getElementById("dashMealSlotChart");
+    if (slotEl) {
+      const bt = data.meals.by_type;
+      const vals = [bt.Breakfast, bt.Lunch, bt.Snacks, bt.Dinner];
+      const hasData = vals.some((v) => v > 0);
+      new window.Chart(slotEl, {
+        type: "doughnut",
+        data: {
+          labels: hasData ? ["Breakfast", "Lunch", "Snacks", "Dinner"] : ["No Meals Logged"],
+          datasets: [
+            {
+              data: hasData ? vals : [1],
+              backgroundColor: hasData ? ["#064E3B", "#059669", "#34D399", "#F59E0B"] : ["#E2E8F0"],
+              borderWidth: 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+        },
+      });
+    }
+  } catch (err) {
+    console.error("Failed to render dashboard charts:", err);
   }
 }
 

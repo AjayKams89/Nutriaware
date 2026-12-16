@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Explore Nutrition | NutriAware{% endblock %}
+{% block page_name %}Explore Nutrition{% endblock %}
+
+{% block content %}
+<div class="saas-dashboard">
+  <!-- Header Banner -->
+  <section class="saas-welcome" style="margin-bottom:1.1rem;">
+    <div>
+      <h1 class="saas-title">Explore Nutrition & Food Discovery</h1>
+      <p class="saas-subtitle">
+        <strong>{{ total_foods }}</strong> verified foods from IFCT 2017 (ICMR-NIN) &amp; USDA FoodData Central &bull; <strong>{{ all_nutrients_count }}</strong> tracked nutrients &amp; bioactives.
+      </p>
+    </div>
+    <div class="saas-welcome-actions">
+      <a href="{{ url_for('tracker') }}" class="btn btn-outline btn-sm"><i data-lucide="clipboard-check"></i> Daily Tracker</a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+    </div>
+  </section>
+
+  <!-- 3-Part Explorer Layout -->
+  <div class="nx-layout">
+    <!-- SECTION A: Select Nutrients -->
+    <aside class="saas-card nx-sidebar" aria-label="Section A: Select Nutrients">
+      <div class="saas-card-head" style="margin-bottom:0.65rem;">
+        <div>
+          <h2 class="saas-card-title">A. Select Nutrients</h2>
+          <p class="saas-card-sub">Filter foods by one or multiple nutrients</p>
+        </div>
+      </div>
+
+      <div style="position:relative; margin-bottom:0.65rem;">
+        <i data-lucide="search" class="header-search-icon"></i>
+        <input type="search" id="nxNutrientSearch" class="form-control" style="padding-left:2.2rem; height:36px; font-size:0.84rem;" placeholder="Search nutrient (e.g., Iron, Leucine)..." />
+      </div>
+
+      <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+        <button type="button" id="nxSelectAllBtn" class="btn btn-secondary btn-sm" style="padding:0.25rem 0.6rem; font-size:0.76rem;">Select All</button>
+        <button type="button" id="nxClearNutBtn" class="btn btn-outline btn-sm" style="padding:0.25rem 0.6rem; font-size:0.76rem;">Clear</button>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="nx-cat-pills mb-1">
+        <button type="button" class="nx-cat-pill active" data-cat="all">All</button>
+        {% for cat in grouped_nutrients %}
+          <button type="button" class="nx-cat-pill" data-cat="{{ cat.slug }}">{{ cat.name.split(' ')[0] }}</button>
+        {% endfor %}
+      </div>
+
+      <!-- Match Mode & Min Threshold -->
+      <div style="background:var(--bg-app); border:1px solid var(--border-subtle); border-radius:10px; padding:0.65rem; margin-bottom:0.75rem; font-size:0.8rem;">
+        <div style="font-weight:600; margin-bottom:0.35rem;">Multi-Nutrient Match</div>
+        <div style="display:flex; gap:0.75rem; margin-bottom:0.5rem;">
+          <label style="display:inline-flex; align-items:center; gap:0.3rem; cursor:pointer;">
+            <input type="radio" name="nxMatchMode" value="all" checked /> Match All
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:0.3rem; cursor:pointer;">
+            <input type="radio" name="nxMatchMode" value="any" /> Match Any
+          </label>
+        </div>
+        <label for="nxMinAmount" style="display:block; font-weight:600; margin-bottom:0.2rem;">Min. Nutrient Quantity (/100g)</label>
+        <input type="number" id="nxMinAmount" class="form-control" style="height:32px; font-size:0.8rem;" min="0" step="0.1" value="0" placeholder="e.g. 5" />
+      </div>
+
+      <div id="nxSelectedChips" class="quick-chips" style="margin-bottom:0.75rem;"></div>
+
+      <!-- Expandable Nutrient Categories -->
+      <div class="nx-accordion-wrap">
+        {% for cat in grouped_nutrients %}
+          <details class="nx-accordion" data-cat-group="{{ cat.slug }}" {% if cat.slug in ['macronutrients', 'minerals'] %}open{% endif %}>
+            <summary>
+              <span>{{ cat.name }}</span>
+              <span class="saas-pill">{{ cat.nutrients|length }}</span>
+            </summary>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin:0.35rem 0 0.5rem;">{{ cat.description }}</p>
+            <div class="nx-check-list">
+              {% for n in cat.nutrients %}
+                <div class="nx-check-item" data-nut-name="{{ n.name|lower }}">
+                  <label style="display:flex; align-items:flex-start; gap:0.45rem; cursor:pointer;">
+                    <input type="checkbox" class="nx-nut-cb" value="{{ n.slug }}" data-name="{{ n.name }}" data-unit="{{ n.unit }}" />
+                    <span>
+                      <strong style="font-size:0.82rem; display:block;">{{ n.name }} <small style="font-weight:500; color:var(--text-muted);">({{ n.unit }})</small></strong>
+                      <small style="font-size:0.73rem; color:var(--text-muted); display:block; line-height:1.3;">{{ n.role_summary }}</small>
+                    </span>
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+          </details>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- SECTION B & C: Discover Foods + Selected Foods Calculator -->
+    <div class="nx-main">
+      <!-- Section B: Advanced Filters & Food Results -->
+      <section class="saas-card mb-2" aria-label="Section B: Discover Foods">
+        <div class="saas-card-head" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="saas-card-title">B. Discover Verified Foods</h2>
+            <p class="saas-card-sub">Filter by diet, category, origin, preparation state, calories, and sort order</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; align-items:center;">
+            <span class="saas-pill" id="nxFoodCount">Loading...</span>
+            <button type="button" id="nxCompareBtn" class="btn btn-secondary btn-sm" disabled>
+              <i data-lucide="columns-2"></i> Compare (<span id="nxCompareCount">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Filters Row -->
+        <div class="nx-filter-grid">
+          <input type="search" id="nxFoodSearch" class="form-control" placeholder="Search food (rice, ragi, idli, dosa, paneer, dal, egg, spinach)..." />
+          <select id="nxCategoryFilter" class="form-control" aria-label="Food category">
+            <option value="all">All Categories (24)</option>
+            {% for fc in food_categories %}
+              <option value="{{ fc['slug'] }}">{{ fc['name'] }}</option>
+            {% endfor %}
+          </select>
+          <select id="nxDietFilter" class="form-control" aria-label="Dietary preference">
+            <option value="all">All Diets</option>
+            <option value="Vegetarian">Vegetarian</option>
+            <option value="Vegan">Vegan</option>
+            <option value="Eggetarian">Eggetarian</option>
+            <option value="Non-Vegetarian">Non-Vegetarian</option>
+          </select>
+          <select id="nxOriginFilter" class="form-control" aria-label="Food origin">
+            <option value="all">Indian &amp; International</option>
+            <option value="indian">Indian Foods Only</option>
+            <option value="international">International Foods Only</option>
+          </select>
+        </div>
+
+        <!-- Secondary Filters & Sort Row -->
+        <div class="nx-filter-grid" style="margin-top:0.6rem;">
+          <select id="nxPrepFilter" class="form-control" aria-label="Raw or cooked">
+            <option value="all">Raw &amp; Cooked</option>
+            <option value="raw">Raw Foods</option>
+            <option value="cooked">Cooked Foods</option>
+          </select>
+          <select id="nxPresetFilter" class="form-control" aria-label="Nutritional preset">
+            <option value="">All Nutrient Profiles</option>
+            <option value="high_protein">High-Protein (&ge;15g/100g)</option>
+            <option value="high_fibre">High-Fibre (&ge;6g/100g)</option>
+            <option value="low_sodium">Low-Sodium (&le;140mg/100g)</option>
+            <option value="low_sugar">Low-Sugar (&le;5g/100g)</option>
+          </select>
+          <div style="display:flex; gap:0.4rem; align-items:center;">
+            <input type="number" id="nxMinKcal" class="form-control" placeholder="Min kcal" min="0" />
+            <span style="color:var(--text-muted);">-</span>
+            <input type="number" id="nxMaxKcal" class="form-control" placeholder="Max kcal" min="0" />
+          </div>
+          <select id="nxSortSelect" class="form-control" aria-label="Sort results">
+            <option value="highest_nutrient">Sort: Highest Nutrient</option>
+            <option value="lowest_nutrient">Sort: Lowest Nutrient</option>
+            <option value="highest_kcal">Sort: Highest Calories</option>
+            <option value="lowest_kcal">Sort: Lowest Calories</option>
+            <option value="az">Sort: Alphabetical (A–Z)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Loading Skeleton -->
+      <div id="nxLoading" class="nx-food-grid" style="display:none;">
+        {% for _ in range(6) %}
+          <div class="saas-card" style="height:175px; background:var(--cream-100);"></div>
+        {% endfor %}
+      </div>
+
+      <!-- Food Results Grid -->
+      <div id="nxFoodGrid" class="nx-food-grid"></div>
+
+      <div id="nxEmptyState" class="saas-card empty-state" style="display:none;">
+        <div class="empty-icon"><i data-lucide="search-x"></i></div>
+        <h3>No Matching Foods Found</h3>
+        <p>Try switching to Match Any Nutrient, lowering the minimum quantity, or clearing a filter.</p>
+        <button type="button" id="nxResetFiltersBtn" class="btn btn-primary btn-sm">Reset All Filters</button>
+      </div>
+
+      <!-- Pagination -->
+      <div id="nxPagination" class="flex-between mt-2" style="display:none;">
+        <button type="button" id="nxPrevPage" class="btn btn-outline btn-sm">&larr; Previous</button>
+        <span id="nxPageInfo" style="font-size:0.86rem; font-weight:600;">Page 1</span>
+        <button type="button" id="nxNextPage" class="btn btn-outline btn-sm">Next &rarr;</button>
+      </div>
+
+      <!-- Food Comparison Panel (Table + Bar Chart) -->
+      <section id="nxComparePanel" class="saas-card mt-2" style="display:none;" aria-label="Food Comparison">
+        <div class="saas-card-head">
+          <div>
+            <h2 class="saas-card-title">Food Comparison (per 100 g)</h2>
+            <p class="saas-card-sub">Unavailable values in source datasets are shown as N/A</p>
+          </div>
+          <button type="button" id="nxClearCompareBtn" class="btn btn-outline btn-sm">Close Comparison</button>
+        </div>
+        <div style="height:230px; margin-bottom:1rem;"><canvas id="nxCompareChart"></canvas></div>
+        <div class="table-wrap" id="nxCompareTableWrap"></div>
+      </section>
+
+      <!-- SECTION C: Selected Foods & Automatic 9-Unit Calculator -->
+      <section id="nxSelectedPanel" class="saas-card mt-2" style="border-color:var(--sage-200);" aria-label="Section C: Selected Foods">
+        <div class="saas-card-head">
+          <div>
+            <h2 class="saas-card-title">C. Selected Foods &amp; Automatic Nutrition Calculator</h2>
+            <p class="saas-card-sub">Adjust quantities in g, kg, ml, l, cup, tbsp, tsp, piece, or serving</p>
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+            <select id="nxSaveMealType" class="form-control" style="width:auto; height:34px; font-size:0.8rem;" aria-label="Meal slot">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch" selected>Lunch</option>
+              <option value="Snacks">Snacks</option>
+              <option value="Dinner">Dinner</option>
+            </select>
+            <button type="button" id="nxSaveTrackerBtn" class="btn btn-primary btn-sm">
+              <i data-lucide="save"></i> Save to Daily Tracker
+            </button>
+            <button type="button" id="nxClearSelectedBtn" class="btn btn-outline btn-sm">Clear All</button>
+          </div>
+        </div>
+
+        <div id="nxSelectedList">
+          <p style="font-size:0.88rem; color:var(--text-muted); margin:0;">No foods selected yet. Click <strong>+ Add Food</strong> on any food card above.</p>
+        </div>
+
+        <!-- Combined Calculated Totals & Daily Progress -->
+        <div id="nxTotalsSection" style="display:none; margin-top:1.1rem; padding-top:1.1rem; border-top:1px solid var(--border-subtle);">
+          <div class="saas-metrics-grid" style="margin-bottom:1rem;">
+            <div class="saas-card" style="padding:0.85rem;"><small style="color:var(--text-muted);">Calories</small><div class="metric-tile-value" style="font-size:1.25rem;" id="nxTotKcal">0 kcal</div></div>
+            <div class="saas-card" style="padding:0.85rem;"><small style="color:var(--text-muted);">Protein</small><div class="metric-tile-value" style="font-size:1.25rem;" id="nxTotProt">0 g</div></div>
+            <div class="saas-card" style="padding:0.85rem;"><small style="color:var(--text-muted);">Carbs</small><div class="metric-tile-value" style="font-size:1.25rem;" id="nxTotCarb">0 g</div></div>
+            <div class="saas-card" style="padding:0.85rem;"><small style="color:var(--text-muted);">Fat / Fibre</small><div class="metric-tile-value" style="font-size:1.15rem;" id="nxTotFatFib">0g / 0g</div></div>
+          </div>
+
+          <!-- Personalize Target Profile -->
+          <div style="display:flex; flex-wrap:wrap; gap:0.65rem; align-items:center; background:var(--bg-app); padding:0.65rem 0.85rem; border-radius:10px; margin-bottom:1rem; font-size:0.82rem;">
+            <strong>Daily Target Profile:</strong>
+            <label>Age <input type="number" id="nxProfAge" value="{{ user_profile.age }}" min="13" max="90" style="width:60px;" /></label>
+            <label>Sex
+              <select id="nxProfSex">
+                <option value="male" {% if user_profile.sex == 'male' %}selected{% endif %}>Male</option>
+                <option value="female" {% if user_profile.sex == 'female' %}selected{% endif %}>Female</option>
+              </select>
+            </label>
+            <label>Activity
+              <select id="nxProfAct">
+                <option value="sedentary" {% if user_profile.activity_level == 'sedentary' %}selected{% endif %}>Sedentary</option>
+                <option value="moderate" {% if user_profile.activity_level == 'moderate' %}selected{% endif %}>Moderate</option>
+                <option value="active" {% if user_profile.activity_level == 'active' %}selected{% endif %}>Active</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Daily Progress & Status -->
+          <div class="grid grid-3" style="gap:0.85rem; margin-bottom:1rem;">
+            <div class="saas-card" style="padding:0.9rem;">
+              <strong style="font-size:0.84rem;">Meeting Target (<span id="nxMeetCnt">0</span>)</strong>
+              <div id="nxMeetList" style="margin-top:0.45rem; font-size:0.8rem;"></div>
+            </div>
+            <div class="saas-card" style="padding:0.9rem;">
+              <strong style="font-size:0.84rem;">Below Target (<span id="nxBelowCnt">0</span>)</strong>
+              <div id="nxBelowList" style="margin-top:0.45rem; font-size:0.8rem;"></div>
+            </div>
+            <div class="saas-card" style="padding:0.9rem;">
+              <strong style="font-size:0.84rem;">Above Target (<span id="nxAboveCnt">0</span>)</strong>
+              <div id="nxAboveList" style="margin-top:0.45rem; font-size:0.8rem;"></div>
+            </div>
+          </div>
+
+          <!-- Food Suggestions -->
+          <div class="mb-2">
+            <h3 style="font-size:0.95rem; margin-bottom:0.5rem;">Suggested Verified Foods to Meet Remaining Targets</h3>
+            <div id="nxSuggestionsGrid" class="nx-food-grid"></div>
+          </div>
+
+          <!-- Full 59-Nutrient Breakdown -->
+          <details class="nx-accordion" open>
+            <summary><span>Complete Calculated Nutrients (Macros, Vitamins, Minerals, Amino Acids &amp; Bioactives)</span></summary>
+            <div id="nxFullBreakdown" class="nx-food-grid" style="margin-top:0.75rem;"></div>
+          </details>
+
+          <p style="font-size:0.78rem; color:var(--text-muted); margin:0.75rem 0 0;">
+            <strong>Note:</strong> Reference targets are general educational guidelines (ICMR-NIN / USDA DRI). Logged food intake alone does not diagnose nutritional deficiencies; exceeding a daily target is distinguished from exceeding an established safe upper intake limit (UL).
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Food Full Breakdown Modal -->
+<div class="modal-backdrop" id="nxDetailModal" role="dialog" aria-modal="true" aria-labelledby="nxDetailTitle" hidden>
+  <div class="modal-card" style="max-width:640px; text-align:left; max-height:85vh; overflow-y:auto;">
+    <div class="flex-between mb-1">
+      <h3 id="nxDetailTitle" style="margin:0;">Food Nutrition Breakdown</h3>
+      <button type="button" id="nxCloseDetailBtn" class="btn btn-outline btn-sm">&times;</button>
+    </div>
+    <p id="nxDetailMeta" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.85rem;"></p>
+    <div id="nxDetailBody" class="table-wrap"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  window.NX_LOGGED_IN = {{ 'true' if current_user else 'false' }};
+  window.NX_TODAY = {{ today_iso|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/nutrition_explorer.js') }}"></script>
+{% endblock %}

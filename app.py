@@ -64,6 +64,9 @@ def create_app(db_path=None):
     # Automatically initialize SQLite database and seed questions
     init_db(db_path)
 
+    from nutrition_explorer import explorer_bp
+    app.register_blueprint(explorer_bp)
+
     def db():
         return get_db_connection(app.config.get("DB_PATH"))
 

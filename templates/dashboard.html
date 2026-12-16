@@ -1,198 +1,264 @@
 {% extends "base.html" %}
-{% from "_components.html" import daily_tip_banner %}
 {% block title %}Dashboard | NutriAware{% endblock %}
+{% block page_name %}Dashboard{% endblock %}
 
 {% block content %}
-<section class="section" style="padding-top:2.5rem;">
-  <div class="container">
-    <!-- Personalized Welcome Header -->
-    <div class="flex-between mb-3">
+<div class="saas-dashboard">
+  <!-- Minimalist Welcome Header -->
+  <section class="saas-welcome" aria-label="Welcome summary">
+    <div>
+      <h1 class="saas-title">Welcome back, {{ current_user['full_name'] }}!</h1>
+      <p class="saas-subtitle">
+        {% if current_user['college_name'] %}{{ current_user['college_name'] }} &bull; {% endif %}
+        {{ today_iso }} &bull; {{ today_meals|length }} meal{{ '' if today_meals|length == 1 else 's' }} logged today ({{ today_calories }} kcal)
+      </p>
+    </div>
+    <div class="saas-welcome-actions">
+      <a href="{{ url_for('tracker') }}" class="btn btn-primary btn-sm">
+        <i data-lucide="plus"></i> Log Meal & Water
+      </a>
+      <a href="{{ url_for('nutrition') }}" class="btn btn-outline btn-sm">
+        <i data-lucide="book-open"></i> Explore Nutrition
+      </a>
+      <a href="{{ url_for('quiz') }}" class="btn btn-secondary btn-sm">
+        <i data-lucide="help-circle"></i> Take Quiz
+      </a>
+    </div>
+  </section>
+
+  <!-- 4 Primary Metric Cards with Circular & Linear Progress -->
+  <section class="saas-metrics-grid" aria-label="Daily nutrition and wellness metrics">
+    <!-- Calories & Meals Today -->
+    <article class="saas-card metric-tile">
+      <div class="metric-tile-head">
+        <span class="metric-tile-label">Calories Tracked</span>
+        <span class="metric-tile-icon"><i data-lucide="flame"></i></span>
+      </div>
+      <div class="metric-tile-body">
+        <div class="metric-tile-value">{{ today_calories }} <small>kcal</small></div>
+        <div class="metric-tile-meta">
+          {{ today_meals|length }} meal{{ '' if today_meals|length == 1 else 's' }} across {{ covered_slots|length }} slot{{ '' if covered_slots|length == 1 else 's' }}
+        </div>
+      </div>
+      <div class="metric-tile-foot">
+        <span class="saas-pill">{{ covered_slots|join(', ') if covered_slots else 'No meals logged yet' }}</span>
+        <a href="{{ url_for('tracker') }}" class="saas-link">Log &rarr;</a>
+      </div>
+    </article>
+
+    <!-- Water Intake -->
+    <article class="saas-card metric-tile">
+      <div class="metric-tile-head">
+        <span class="metric-tile-label">Water Intake</span>
+        <div class="ring-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" class="circular-ring">
+            <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="ring-fill water-ring-fill" stroke-dasharray="{{ water_pct }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+          </svg>
+          <span class="ring-pct water-ring-pct">{{ water_pct }}%</span>
+        </div>
+      </div>
+      <div class="metric-tile-body">
+        <div class="metric-tile-value water-ml-display">{{ water_ml }} <small>/ {{ water_goal }} ml</small></div>
+        <div class="metric-tile-meta water-glasses-display">{{ water_glasses }} glass{{ '' if water_glasses == 1 else 'es' }} (250 ml each)</div>
+      </div>
       <div>
-        <span class="eyebrow"><i data-lucide="sun"></i> Student Wellness Dashboard</span>
-        <h1 class="section-title" style="margin-bottom:0.25rem;">Welcome back, {{ current_user['full_name'] }}!</h1>
-        <p style="margin-bottom:0;">
-          {% if current_user['college_name'] %}
-            {{ current_user['college_name'] }} &bull;
-          {% endif %}
-          Today is {{ today_iso }}. Keep building small, consistent healthy habits.
-        </p>
-      </div>
-      <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-        <a href="{{ url_for('tracker') }}" class="btn btn-primary"><i data-lucide="plus-circle"></i> Log Today's Meal</a>
-        <a href="{{ url_for('quiz') }}" class="btn btn-outline"><i data-lucide="help-circle"></i> Take Quiz</a>
-      </div>
-    </div>
-
-    <!-- Daily Nutrition Tip Banner -->
-    <div class="mb-3">
-      {{ daily_tip_banner(daily_tip, compact=True) }}
-    </div>
-
-    <!-- 4 Key Progress Summary Cards -->
-    <div class="grid grid-4 mb-3" data-stagger="70">
-      <!-- Learning Progress -->
-      <div class="card card-hover stat-card" data-reveal="up">
-        <div>
-          <div class="flex-between mb-1">
-            <span class="badge">Learning Progress</span>
-            <i data-lucide="book-open" style="color:var(--forest-700);"></i>
-          </div>
-          <div class="stat-value">{{ learned_count }} / {{ total_nutrients }}</div>
-          <p style="font-size:0.87rem; margin-bottom:0.65rem;">Essential nutrients completed</p>
+        <div class="progress-track mb-1">
+          <div class="progress-fill water-pct-bar" style="width:{{ water_pct }}%;"></div>
         </div>
-        <div>
-          <div class="progress-track mb-1">
-            <div class="progress-fill" style="width:{{ learning_pct }}%;"></div>
-          </div>
-          <div class="flex-between">
-            <small style="color:var(--charcoal-500);">{{ learning_pct }}% complete</small>
-            <a href="{{ url_for('nutrition') }}" style="font-size:0.83rem; font-weight:700;">Continue &rarr;</a>
-          </div>
+        <div class="metric-tile-foot">
+          <span class="water-pct-text" style="font-size:0.78rem; color:var(--text-muted);">{{ water_pct }}% of daily goal</span>
+          <button type="button" class="btn btn-secondary btn-sm water-ajax-btn" data-delta="250" data-date="{{ today_iso }}" style="padding:0.28rem 0.65rem; font-size:0.76rem;">
+            +1 Glass
+          </button>
         </div>
       </div>
+    </article>
 
-      <!-- Water Intake Progress -->
-      <div class="card card-hover stat-card" data-reveal="up">
-        <div>
-          <div class="flex-between mb-1">
-            <span class="badge">Water Intake</span>
-            <i data-lucide="droplets" style="color:var(--forest-700);"></i>
-          </div>
-          <div class="stat-value water-ml-display" style="font-size:1.5rem;">{{ water_ml }} / {{ water_goal }} ml</div>
-          <p class="water-glasses-display" style="font-size:0.87rem; margin-bottom:0.65rem;">
-            {{ water_glasses }} glass{{ '' if water_glasses == 1 else 'es' }} (250 ml each)
-          </p>
-        </div>
-        <div>
-          <div class="progress-track mb-1">
-            <div class="progress-fill water-pct-bar" style="width:{{ water_pct }}%;"></div>
-          </div>
-          <div class="flex-between">
-            <small class="water-pct-text" style="color:var(--charcoal-500);">{{ water_pct }}% of daily goal</small>
-            <button type="button" class="btn btn-secondary btn-sm water-ajax-btn" data-delta="250" data-date="{{ today_iso }}">
-              +1 Glass
-            </button>
-          </div>
+    <!-- Learning Progress -->
+    <article class="saas-card metric-tile">
+      <div class="metric-tile-head">
+        <span class="metric-tile-label">Learning Progress</span>
+        <div class="ring-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" class="circular-ring">
+            <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="ring-fill" stroke-dasharray="{{ learning_pct }}, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+          </svg>
+          <span class="ring-pct">{{ learning_pct }}%</span>
         </div>
       </div>
-
-      <!-- Today's Meals Summary -->
-      <div class="card card-hover stat-card" data-reveal="up">
-        <div>
-          <div class="flex-between mb-1">
-            <span class="badge">Meals Today</span>
-            <i data-lucide="utensils" style="color:var(--forest-700);"></i>
-          </div>
-          <div class="stat-value">{{ today_meals|length }}</div>
-          <p style="font-size:0.87rem; margin-bottom:0.65rem;">
-            {{ today_calories }} kcal logged across {{ covered_slots|length }} meal slot{{ '' if covered_slots|length == 1 else 's' }}
-          </p>
+      <div class="metric-tile-body">
+        <div class="metric-tile-value">{{ learned_count }} <small>/ {{ total_nutrients }} topics</small></div>
+        <div class="metric-tile-meta">Essential nutrient modules</div>
+      </div>
+      <div>
+        <div class="progress-track mb-1">
+          <div class="progress-fill" style="width:{{ learning_pct }}%;"></div>
         </div>
-        <div class="flex-between">
-          <small style="color:var(--charcoal-500);">
-            {{ covered_slots|join(', ') if covered_slots else 'No meals logged yet' }}
-          </small>
-          <a href="{{ url_for('tracker') }}" style="font-size:0.83rem; font-weight:700;">Manage &rarr;</a>
+        <div class="metric-tile-foot">
+          <span style="font-size:0.78rem; color:var(--text-muted);">{{ learning_pct }}% complete</span>
+          <a href="{{ url_for('nutrition') }}" class="saas-link">Study &rarr;</a>
         </div>
       </div>
+    </article>
 
-      <!-- Quiz Performance -->
-      <div class="card card-hover stat-card" data-reveal="up">
-        <div>
-          <div class="flex-between mb-1">
-            <span class="badge badge-warm">Quiz Score</span>
-            <i data-lucide="award" style="color:var(--forest-700);"></i>
-          </div>
-          {% if latest_quiz %}
-            <div class="stat-value">{{ latest_quiz['percentage'] }}%</div>
-            <p style="font-size:0.87rem; margin-bottom:0.65rem;">
-              Latest: {{ latest_quiz['score'] }}/{{ latest_quiz['total_questions'] }} &bull; Best: {{ best_quiz_pct }}%
-            </p>
-          {% else %}
-            <div class="stat-value">--</div>
-            <p style="font-size:0.87rem; margin-bottom:0.65rem;">Take the 22-question quiz to test your awareness.</p>
-          {% endif %}
-        </div>
-        <div class="flex-between">
-          <small style="color:var(--charcoal-500);">{{ quiz_attempts_count }} attempt{{ '' if quiz_attempts_count == 1 else 's' }}</small>
-          <a href="{{ url_for('quiz') }}" style="font-size:0.83rem; font-weight:700;">{{ 'Retake' if latest_quiz else 'Start Quiz' }} &rarr;</a>
-        </div>
+    <!-- Quiz Performance -->
+    <article class="saas-card metric-tile">
+      <div class="metric-tile-head">
+        <span class="metric-tile-label">Quiz Performance</span>
+        <span class="metric-tile-icon"><i data-lucide="award"></i></span>
       </div>
-    </div>
-
-    <!-- Today's Meals Snapshot + Quick Access Grid -->
-    <div class="grid grid-2">
-      <div class="card">
-        <div class="flex-between mb-2">
-          <h3 style="margin-bottom:0;">Today's Meal Summary</h3>
-          <a href="{{ url_for('tracker') }}" class="btn btn-outline btn-sm">Open Full Tracker</a>
-        </div>
-
-        {% if today_meals %}
-          <div style="display:grid; gap:0.7rem;">
-            {% for meal in today_meals[:5] %}
-              <div style="display:flex; align-items:center; justify-content:space-between; padding:0.75rem 0.9rem; background:var(--cream-100); border-radius:var(--radius-sm);">
-                <div>
-                  <span class="badge" style="margin-right:0.4rem;">{{ meal['meal_type'] }}</span>
-                  <strong>{{ meal['food_name'] }}</strong>
-                  <div style="font-size:0.82rem; color:var(--charcoal-500);">{{ meal['portion'] }}</div>
-                </div>
-                <span style="font-weight:700; color:var(--forest-800);">{{ meal['calories'] }} kcal</span>
-              </div>
-            {% endfor %}
-          </div>
+      <div class="metric-tile-body">
+        {% if latest_quiz %}
+          <div class="metric-tile-value">{{ latest_quiz['percentage'] }}%</div>
+          <div class="metric-tile-meta">Latest: {{ latest_quiz['score'] }}/{{ latest_quiz['total_questions'] }} &bull; Best: {{ best_quiz_pct }}%</div>
         {% else %}
-          <div class="empty-state" style="padding:1.8rem 1rem;">
-            <div class="empty-icon"><i data-lucide="salad"></i></div>
-            <h4>No meals logged today</h4>
-            <p>Start logging your breakfast, lunch, snacks, or dinner to build daily awareness.</p>
-            <a href="{{ url_for('tracker') }}" class="btn btn-primary btn-sm">Log Your First Meal</a>
-          </div>
+          <div class="metric-tile-value">--</div>
+          <div class="metric-tile-meta">22 nutrition awareness questions</div>
         {% endif %}
       </div>
+      <div class="metric-tile-foot">
+        <span style="font-size:0.78rem; color:var(--text-muted);">{{ quiz_attempts_count }} attempt{{ '' if quiz_attempts_count == 1 else 's' }}</span>
+        <a href="{{ url_for('quiz') }}" class="saas-link">{{ 'Retake' if latest_quiz else 'Start Quiz' }} &rarr;</a>
+      </div>
+    </article>
+  </section>
 
-      <div class="card">
-        <h3 class="mb-2">Quick Access to Modules</h3>
-        <div class="grid grid-2" style="gap:0.85rem;">
-          <a href="{{ url_for('nutrition') }}" class="card card-hover" style="padding:1rem; background:var(--cream-100);">
-            <strong style="display:flex; align-items:center; gap:0.45rem; color:var(--forest-800);">
-              <i data-lucide="book-open" style="width:18px;"></i> Nutrition Guide
-            </strong>
-            <span style="font-size:0.82rem; color:var(--charcoal-500);">7 essential nutrients</span>
-          </a>
-          <a href="{{ url_for('food_guide') }}" class="card card-hover" style="padding:1rem; background:var(--cream-100);">
-            <strong style="display:flex; align-items:center; gap:0.45rem; color:var(--forest-800);">
-              <i data-lucide="apple" style="width:18px;"></i> Healthy Foods
-            </strong>
-            <span style="font-size:0.82rem; color:var(--charcoal-500);">24 foods & filters</span>
-          </a>
-          <a href="{{ url_for('diet_planner') }}" class="card card-hover" style="padding:1rem; background:var(--cream-100);">
-            <strong style="display:flex; align-items:center; gap:0.45rem; color:var(--forest-800);">
-              <i data-lucide="utensils" style="width:18px;"></i> Diet Planner
-            </strong>
-            <span style="font-size:0.82rem; color:var(--charcoal-500);">Sample balanced plans</span>
-          </a>
-          <a href="{{ url_for('tracker') }}" class="card card-hover" style="padding:1rem; background:var(--cream-100);">
-            <strong style="display:flex; align-items:center; gap:0.45rem; color:var(--forest-800);">
-              <i data-lucide="droplets" style="width:18px;"></i> Habit Tracker
-            </strong>
-            <span style="font-size:0.82rem; color:var(--charcoal-500);">Meals & hydration</span>
-          </a>
-          <a href="{{ url_for('quiz') }}" class="card card-hover" style="padding:1rem; background:var(--cream-100);">
-            <strong style="display:flex; align-items:center; gap:0.45rem; color:var(--forest-800);">
-              <i data-lucide="help-circle" style="width:18px;"></i> Awareness Quiz
-            </strong>
-            <span style="font-size:0.82rem; color:var(--charcoal-500);">22 MCQ questions</span>
-          </a>
-          <a href="{{ url_for('progress') }}" class="card card-hover" style="padding:1rem; background:var(--cream-100);">
-            <strong style="display:flex; align-items:center; gap:0.45rem; color:var(--forest-800);">
-              <i data-lucide="bar-chart-3" style="width:18px;"></i> Progress Reports
-            </strong>
-            <span style="font-size:0.82rem; color:var(--charcoal-500);">Visual Chart.js graphs</span>
-          </a>
+  <!-- Interactive Analytics Charts (Connected to /api/progress-data) -->
+  <section class="saas-charts-grid" aria-label="Nutrition analytics charts">
+    <article class="saas-card">
+      <div class="saas-card-head">
+        <div>
+          <h2 class="saas-card-title">7-Day Hydration vs. Goal</h2>
+          <p class="saas-card-sub">Daily water intake in ml compared to {{ water_goal }} ml goal</p>
+        </div>
+        <a href="{{ url_for('tracker') }}" class="saas-link">Update</a>
+      </div>
+      <div class="saas-chart-wrap">
+        <canvas id="dashWaterChart"></canvas>
+      </div>
+    </article>
+
+    <article class="saas-card">
+      <div class="saas-card-head">
+        <div>
+          <h2 class="saas-card-title">7-Day Calorie Trend</h2>
+          <p class="saas-card-sub">Logged meal calories over the past week</p>
+        </div>
+        <a href="{{ url_for('progress') }}" class="saas-link">Full Report</a>
+      </div>
+      <div class="saas-chart-wrap">
+        <canvas id="dashCalorieChart"></canvas>
+      </div>
+    </article>
+
+    <article class="saas-card">
+      <div class="saas-card-head">
+        <div>
+          <h2 class="saas-card-title">Meal Distribution</h2>
+          <p class="saas-card-sub">Logged entries by Breakfast, Lunch, Snacks, Dinner</p>
         </div>
       </div>
+      <div class="saas-chart-wrap">
+        <canvas id="dashMealSlotChart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <!-- Recent Activities + Daily Recommendation & Nutrient Education -->
+  <section class="saas-bottom-grid">
+    <!-- Today's Meal Log -->
+    <article class="saas-card">
+      <div class="saas-card-head">
+        <div>
+          <h2 class="saas-card-title">Recent Meal Activities</h2>
+          <p class="saas-card-sub">Entries logged for {{ today_iso }}</p>
+        </div>
+        <a href="{{ url_for('tracker') }}" class="btn btn-outline btn-sm">Open Tracker</a>
+      </div>
+
+      {% if today_meals %}
+        <div class="meal-list">
+          {% for meal in today_meals[:6] %}
+            <div class="meal-list-row">
+              <div class="meal-list-info">
+                <span class="saas-pill">{{ meal['meal_type'] }}</span>
+                <div>
+                  <strong>{{ meal['food_name'] }}</strong>
+                  <span>{{ meal['portion'] }}</span>
+                </div>
+              </div>
+              <span class="meal-list-kcal">{{ meal['calories'] }} kcal</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:2rem 1rem;">
+          <div class="empty-icon"><i data-lucide="salad"></i></div>
+          <h4>No meals logged today</h4>
+          <p>Log your breakfast, lunch, snacks, or dinner to track daily calories and habits.</p>
+          <a href="{{ url_for('tracker') }}" class="btn btn-primary btn-sm">Log Your First Meal</a>
+        </div>
+      {% endif %}
+    </article>
+
+    <!-- Right Column: Daily Tip + Nutrient & Module Access -->
+    <div style="display:grid; gap:1rem;">
+      <article class="saas-card saas-tip-card" aria-live="polite">
+        <div class="saas-card-head" style="margin-bottom:0.65rem;">
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="metric-tile-icon"><i data-lucide="lightbulb"></i></span>
+            <div>
+              <span class="saas-pill" id="dailyTipTag">{{ daily_tip.tag }}</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="nextTipBtn">
+            <i data-lucide="refresh-cw"></i> Next Tip
+          </button>
+        </div>
+        <h3 id="dailyTipTitle" style="font-size:1rem; margin-bottom:0.35rem;">Daily Health Tip: {{ daily_tip.title }}</h3>
+        <p id="dailyTipText" style="font-size:0.88rem; margin-bottom:0; color:var(--text-muted);">{{ daily_tip.tip }}</p>
+      </article>
+
+      <article class="saas-card">
+        <div class="saas-card-head" style="margin-bottom:0.75rem;">
+          <div>
+            <h2 class="saas-card-title">Nutrition Modules & Macro Guides</h2>
+            <p class="saas-card-sub">Explore essential nutrients and balanced meal ideas</p>
+          </div>
+        </div>
+        <div class="saas-quick-grid">
+          <a href="{{ url_for('nutrition') }}#proteins" class="saas-quick-tile">
+            <i data-lucide="dumbbell"></i>
+            <span>Proteins Guide</span>
+          </a>
+          <a href="{{ url_for('nutrition') }}#carbohydrates" class="saas-quick-tile">
+            <i data-lucide="wheat"></i>
+            <span>Carbs Guide</span>
+          </a>
+          <a href="{{ url_for('nutrition') }}#fats" class="saas-quick-tile">
+            <i data-lucide="droplet"></i>
+            <span>Healthy Fats</span>
+          </a>
+          <a href="{{ url_for('food_guide') }}" class="saas-quick-tile">
+            <i data-lucide="apple"></i>
+            <span>Food Guide</span>
+          </a>
+          <a href="{{ url_for('diet_planner') }}" class="saas-quick-tile">
+            <i data-lucide="utensils"></i>
+            <span>Diet Planner</span>
+          </a>
+          <a href="{{ url_for('progress') }}" class="saas-quick-tile">
+            <i data-lucide="bar-chart-3"></i>
+            <span>Full Analytics</span>
+          </a>
+        </div>
+      </article>
     </div>
-  </div>
-</section>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 {% endblock %}
