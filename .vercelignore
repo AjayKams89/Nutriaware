@@ -8,6 +8,8 @@ __pycache__/
 !.env.example
 instance/
 *.db
+!data/
+!data/nutrition_catalog.db
 *.sqlite
 *.sqlite3
 .git/

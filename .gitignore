@@ -16,6 +16,8 @@ __pycache__/
 # Flask Instance & Local SQLite Databases
 instance/
 *.db
+!data/
+!data/nutrition_catalog.db
 *.sqlite
 *.sqlite3
 
@@ -30,3 +32,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*

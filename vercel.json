@@ -8,6 +8,8 @@
       "config": {
         "includeFiles": [
           "database.py",
+          "nutrition_explorer.py",
+          "data/**",
           "templates/**",
           "static/**"
         ]
