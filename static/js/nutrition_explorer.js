@@ -180,7 +180,7 @@ async function initExploreNutrition() {
         const n = f.nutrients || {};
         const fmt = (slug, label) => {
           const o = n[slug];
-          if (!o || o.amount === null || o.amount === undefined) return `${label}: N/A`;
+          if (!o || o.amount === null || o.amount === undefined) return `${label}: Not Available`;
           return `${o.name || label}: <strong>${Number(o.amount).toFixed(o.amount >= 10 ? 1 : 2)} ${o.unit}</strong>`;
         };
         const extraHtml = selNuts
@@ -215,6 +215,10 @@ async function initExploreNutrition() {
 
             ${extraHtml ? `<div style="display:flex;flex-wrap:wrap;gap:0.3rem;">${extraHtml}</div>` : ""}
 
+            <div style="font-size:0.74rem;color:var(--text-muted);">
+              Source: ${nxEsc(f.source_name)}
+            </div>
+
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:0.45rem;border-top:1px solid var(--border-subtle);gap:0.35rem;flex-wrap:wrap;">
               <div style="display:flex;gap:0.55rem;align-items:center;">
                 <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
@@ -223,7 +227,7 @@ async function initExploreNutrition() {
                 <button type="button" class="saas-link nx-detail-btn" data-id="${f.id}" style="background:none;border:none;padding:0;cursor:pointer;">Details</button>
               </div>
               <button type="button" class="btn btn-sm ${isAdded ? "btn-secondary" : "btn-primary"} nx-add-btn" data-id="${f.id}">
-                ${isAdded ? "+100g" : "+ Add Food"}
+                ${isAdded ? "Selected (Remove)" : "+ Select Food"}
               </button>
             </div>
           </article>
@@ -257,15 +261,21 @@ async function initExploreNutrition() {
         const fid = parseInt(b.dataset.id, 10);
         const fObj = foods.find((x) => x.id === fid);
         if (!fObj) return;
-        const ex = state.selectedFoods.find((s) => s.food_id === fid);
-        if (ex) ex.quantity = Number(ex.quantity) + 100;
-        else state.selectedFoods.push({ food_id: fObj.id, name: fObj.name, quantity: 100, unit_type: "g", servings: fObj.servings });
+        const exIdx = state.selectedFoods.findIndex((s) => s.food_id === fid);
+        if (exIdx >= 0) {
+          state.selectedFoods.splice(exIdx, 1);
+          b.classList.remove("btn-secondary");
+          b.classList.add("btn-primary");
+          b.textContent = "+ Select Food";
+        } else {
+          state.selectedFoods.push({ food_id: fObj.id, name: fObj.name, quantity: 100, unit_type: "g", servings: fObj.servings });
+          b.classList.remove("btn-primary");
+          b.classList.add("btn-secondary");
+          b.textContent = "Selected (Remove)";
+        }
         nxSaveLocal(state.selectedFoods);
         renderSelected();
         recalculate();
-        b.classList.remove("btn-primary");
-        b.classList.add("btn-secondary");
-        b.textContent = "+100g";
       });
     });
   };
@@ -277,7 +287,7 @@ async function initExploreNutrition() {
     document.getElementById("nxDetailTitle").textContent = data.food.name;
     document.getElementById("nxDetailMeta").textContent = `${data.food.category_name} • ${data.food.diet_type} • ${data.food.preparation_state} • Source: ${data.food.source_name}`;
     const rows = data.nutrients
-      .map((n) => `<tr><td>${nxEsc(n.category_name)}</td><td><strong>${nxEsc(n.name)}</strong></td><td>${n.amount_per_100g !== null ? `${n.amount_per_100g} ${n.unit}` : "<span style='color:var(--text-muted);'>N/A</span>"}</td></tr>`)
+      .map((n) => `<tr><td>${nxEsc(n.category_name)}</td><td><strong>${nxEsc(n.name)}</strong></td><td>${n.amount_per_100g !== null ? `${n.amount_per_100g} ${n.unit}` : "<span style='color:var(--text-muted);'>Not Available</span>"}</td></tr>`)
       .join("");
     document.getElementById("nxDetailBody").innerHTML = `<table><thead><tr><th>Category</th><th>Nutrient</th><th>Per 100g</th></tr></thead><tbody>${rows}</tbody></table>`;
     detailModal.hidden = false;
@@ -390,7 +400,7 @@ async function initExploreNutrition() {
     if (!data.ok) return;
 
     const bySlug = Object.fromEntries(data.nutrients.map((n) => [n.slug, n]));
-    const fmt = (s) => (bySlug[s]?.amount !== null ? `${bySlug[s].amount} ${bySlug[s].unit}` : "N/A");
+    const fmt = (s) => (bySlug[s]?.amount !== null ? `${bySlug[s].amount} ${bySlug[s].unit}` : "Not Available");
 
     document.getElementById("nxTotKcal").textContent = fmt("energy-kcal");
     document.getElementById("nxTotProt").textContent = fmt("protein");
@@ -446,7 +456,7 @@ async function initExploreNutrition() {
         <div class="nutrient-box" style="padding:0.6rem 0.75rem;">
           <small style="color:var(--text-muted);display:block;">${nxEsc(n.category_name)}</small>
           <strong style="font-size:0.82rem;">${nxEsc(n.name)}:</strong>
-          <span style="font-size:0.82rem;">${n.amount !== null ? `${n.amount} ${n.unit}` : "N/A"} ${n.pct !== null ? `(${n.pct}%)` : ""}</span>
+          <span style="font-size:0.82rem;">${n.amount !== null ? `${n.amount} ${n.unit}` : "Not Available"} ${n.pct !== null ? `(${n.pct}%)` : ""}</span>
         </div>`
       )
       .join("");
@@ -564,7 +574,7 @@ async function initExploreNutrition() {
         const cells = data.foods
           .map((f) => {
             const v = r.values[String(f.id)];
-            return `<td>${v !== null && v !== undefined ? `${v} ${r.unit}` : "<span style='color:var(--text-muted);'>N/A</span>"}</td>`;
+            return `<td>${v !== null && v !== undefined ? `${v} ${r.unit}` : "<span style='color:var(--text-muted);'>Not Available</span>"}</td>`;
           })
           .join("");
         return `<tr><td><strong>${nxEsc(r.name)}</strong></td>${cells}</tr>`;

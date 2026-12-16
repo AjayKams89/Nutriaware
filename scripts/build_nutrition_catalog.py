@@ -51,7 +51,8 @@ NUTRIENTS_SPEC = [
     ("total-sugar", "macronutrients", "Total sugar", "g", 50.0, 50.0, "Simple mono- and disaccharides; keep added sugars moderate.", 6),
     ("starch", "macronutrients", "Starch", "g", 180.0, None, "Complex plant polysaccharide providing sustained glucose release.", 7),
     ("saturated-fat", "macronutrients", "Saturated fat", "g", 20.0, 22.0, "Solid dietary fats; moderation supports healthy LDL cholesterol.", 8),
-    ("monounsaturated-fat", "macronutrients", "Monounsaturated fat", "g", 22.0, None, "Heart-healthy unsaturated lipids found in nuts, seeds, and olive/mustard oil.", 9),
+    ("unsaturated-fat", "macronutrients", "Unsaturated fat", "g", 40.0, None, "Combined monounsaturated and polyunsaturated heart-healthy lipids.", 9),
+    ("monounsaturated-fat", "macronutrients", "Monounsaturated fat", "g", 22.0, None, "Heart-healthy unsaturated lipids found in nuts, seeds, and olive/mustard oil.", 10),
     ("polyunsaturated-fat", "macronutrients", "Polyunsaturated fat", "g", 18.0, None, "Essential fatty acids required for cell membranes and inflammation balance.", 10),
     ("omega-3", "macronutrients", "Omega-3 fatty acids", "g", 1.6, None, "Anti-inflammatory ALA, EPA, and DHA supporting brain and heart health.", 11),
     ("omega-6", "macronutrients", "Omega-6 fatty acids", "g", 14.0, None, "Essential linoleic and arachidonic fatty acids for skin and cell signaling.", 12),
@@ -469,6 +470,7 @@ def import_ifct2017(conn, fcat_map, nut_map, source_id, seen_keys):
         ("fsugar", "total-sugar", 1.0),
         ("starch", "starch", 1.0),
         ("fasat", "saturated-fat", 1.0),
+        ("fauns", "unsaturated-fat", 1.0),
         ("fams", "monounsaturated-fat", 1.0),
         ("fapu", "polyunsaturated-fat", 1.0),
         ("facn3", "omega-3", 1.0),
@@ -682,6 +684,10 @@ def import_usda_sr_legacy_bulk(conn, fcat_map, nut_map, source_id, seen_keys):
             nut_vals["omega-3"] = round(o3_sum, 4)
         if o6_found:
             nut_vals["omega-6"] = round(o6_sum, 4)
+        if "monounsaturated-fat" in nut_vals or "polyunsaturated-fat" in nut_vals:
+            nut_vals["unsaturated-fat"] = round(
+                nut_vals.get("monounsaturated-fat", 0.0) + nut_vals.get("polyunsaturated-fat", 0.0), 4
+            )
 
         if "energy-kcal" not in nut_vals and "protein" not in nut_vals:
             continue
